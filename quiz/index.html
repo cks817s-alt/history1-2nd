@@ -65,6 +65,37 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
 .set input{margin-top:3px;width:18px;height:18px;accent-color:var(--teal);flex:none}
 .set b{display:block;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:17px;color:var(--teal)}
 .set:has(input:checked){background:var(--hl-soft)}
+/* 대단원 묶음 */
+.ugroups{display:grid;gap:10px;margin-top:10px;max-height:min(62vh,640px);overflow:auto;padding:2px 6px 6px 2px}
+.ug{border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+.ug>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}
+.ug>summary::-webkit-details-marker{display:none}
+.ug>summary .ut{flex:1;min-width:0;font-family:"Do Hyeon",sans-serif;font-size:18px;line-height:1.3}
+.ug>summary .ut small{display:block;font-family:"Nanum Gothic",sans-serif;font-size:12.5px;color:var(--ink-2);font-weight:700}
+.ug>summary .uc{flex:none;font-weight:800;font-size:13px;color:var(--teal)}
+.ug>summary .ua{flex:none;border:2px solid var(--ink);border-radius:9px;background:var(--card);min-height:34px;padding:0 10px;font-weight:800;font-size:13px;cursor:pointer}
+.ug>summary .ua[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.ug>summary::after{content:"▾";flex:none;font-size:16px;transition:transform .2s}
+.ug[open]>summary::after{transform:rotate(180deg)}
+.ug .sets{margin:0;padding:0 12px 12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.ug .set{font-size:13.5px;padding:8px 10px}
+.ug .set b{font-size:15px}
+.ug .set .src{display:inline-block;margin-left:4px;font-size:11px;font-weight:800;color:var(--ink-2);border:1px solid var(--ink-2);border-radius:6px;padding:0 4px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.quick button{border:2px solid var(--ink);background:var(--card);border-radius:10px;min-height:38px;padding:0 12px;font-weight:800;font-size:13.5px;cursor:pointer}
+.quick button:hover{background:var(--hl-soft)}
+/* 대기 음악 */
+.music{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;border:2px dashed var(--ink);border-radius:12px;padding:8px 10px;background:var(--card)}
+.music .eq{display:inline-flex;gap:3px;align-items:flex-end;height:20px;width:22px}
+.music .eq i{display:block;width:4px;background:var(--teal);border-radius:2px;height:30%}
+.music.on .eq i{animation:eq .9s ease-in-out infinite alternate}
+.music.on .eq i:nth-child(2){animation-delay:.2s} .music.on .eq i:nth-child(3){animation-delay:.45s} .music.on .eq i:nth-child(4){animation-delay:.1s}
+@keyframes eq{0%{height:20%}100%{height:100%}}
+.music .nm{font-weight:800;flex:1;min-width:140px}
+.music .nm small{display:block;font-weight:400;font-size:11.5px;color:var(--ink-2);line-height:1.3}
+.music button{border:2px solid var(--ink);background:var(--card);border-radius:9px;min-height:36px;padding:0 10px;font-weight:800;font-size:13px;cursor:pointer}
+.music input[type=range]{width:90px;accent-color:var(--teal)}
+.music a{color:var(--teal);font-weight:800}
 .opts{display:grid;gap:12px}
 .opt label{display:block;font-weight:800;font-size:14px;margin-bottom:4px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
@@ -83,6 +114,13 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
 .chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:999px;padding:6px 14px;background:var(--card);font-weight:800;font-size:17px;animation:pop .35s ease-out;cursor:pointer}
 .chip.off{opacity:.45;border-style:dashed}
 .chip:hover{background:var(--red-soft)}
+.chip.ban{opacity:.6;text-decoration:line-through;border-style:dashed;background:var(--red-soft)}
+.chip.ban:hover{background:var(--teal-soft)}
+.chips.many{gap:5px}
+.chips.many .chip{font-size:13.5px;padding:2px 9px;border-width:1.5px;animation:none}
+.chips.lots .chip{font-size:12px;padding:1px 7px}
+.bans{margin-top:8px;font-size:13.5px;color:var(--ink-2)}
+.bans .chips{min-height:0;margin-top:4px}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 .count{font-family:"Do Hyeon",sans-serif;font-size:28px}
 
@@ -221,16 +259,19 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       <div class="card">
         <span class="hand" style="color:var(--teal);font-size:18px">선생님 화면 · 프로젝터에 띄우세요</span>
         <h1>역사 용어 <span class="hl">스피드 퀴즈</span></h1>
-        <p class="muted" style="margin:0">개념 학습실의 빈칸·용어·확인 문제로 퀴즈를 만듭니다. 문제를 고르세요.</p>
-        <div class="sets" id="sets"></div>
-        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn" type="button" id="allSets">모두 고르기</button>
-          <button class="btn" type="button" id="noSets">모두 빼기</button>
-          <span class="muted" id="poolInfo" style="align-self:center;font-weight:800"></span>
+        <p class="muted" style="margin:0">역사① <b>Ⅰ~Ⅶ단원 전체</b>의 개념 학습(빈칸·용어·확인 문제)으로 퀴즈를 만듭니다. 범위를 고르세요.</p>
+        <div class="quick" id="quick">
+          <button type="button" data-q="all">전체 단원</button>
+          <button type="button" data-q="Ⅰ,Ⅱ,Ⅲ,Ⅳ">Ⅰ~Ⅳ단원</button>
+          <button type="button" data-q="Ⅴ">Ⅴ단원</button>
+          <button type="button" data-q="Ⅵ,Ⅶ">Ⅵ~Ⅶ단원</button>
+          <button type="button" data-q="none">모두 빼기</button>
         </div>
+        <div class="ugroups" id="sets"><p class="muted">문제 자료를 불러오는 중…</p></div>
+        <p class="muted" id="poolInfo" style="font-weight:800;margin:8px 0 0"></p>
       </div>
       <div class="card opts">
-        <div class="opt"><label>문제 수</label><div class="seg" data-k="n"><button type="button" data-v="10">10문제</button><button type="button" data-v="15">15문제</button><button type="button" data-v="20">20문제</button></div></div>
+        <div class="opt"><label>문제 수</label><div class="seg" data-k="n"><button type="button" data-v="10">10문제</button><button type="button" data-v="15">15문제</button><button type="button" data-v="20">20문제</button><button type="button" data-v="30">30문제</button></div></div>
         <div class="opt"><label>한 문제 시간</label><div class="seg" data-k="dur"><button type="button" data-v="10">10초</button><button type="button" data-v="15">15초</button><button type="button" data-v="20">20초</button><button type="button" data-v="30">30초</button></div></div>
         <div class="opt"><label>답하는 방식</label><div class="seg" data-k="mode"><button type="button" data-v="pick">고르기만</button><button type="button" data-v="mix">고르기 + 쓰기</button><button type="button" data-v="type">쓰기만</button></div></div>
         <div class="opt"><label>진행</label><div class="seg" data-k="auto"><button type="button" data-v="1">자동으로 넘기기</button><button type="button" data-v="0">선생님이 넘기기</button></div></div>
@@ -240,6 +281,7 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
           <li>방을 열면 입장 코드와 QR이 나와요. 학생은 휴대폰으로 QR을 찍고 <b>별명</b>만 써서 들어와요(실명·학번은 받지 않아요).</li>
           <li>빨리 맞힐수록 점수가 커요(최대 1,000점). 연속으로 맞히면 🔥 보너스가 붙어요.</li>
           <li>문제마다 정답 분포와 <b>순위 변동</b>을 보여 줘요. 방을 닫으면 기록은 모두 지워져요.</li>
+          <li><b>학년 전체(100명 넘게)로 할 때</b>: 학교 와이파이 한 곳에서는 새 접속이 1시간에 100명까지예요. 전날 반별 수업에서 학생들이 <b>퀴즈 주소에 한 번 들어와 두게</b> 하면(“접속 준비 완료”가 뜸) 당일에 막히지 않아요.</li>
         </ol>
       </div>
     </div>
@@ -258,7 +300,15 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
           <button class="btn" id="closeBtn1" type="button">방 닫기</button>
         </div>
         <div class="chips" id="chips"></div>
-        <p class="muted" style="font-size:14px;margin:6px 0 0">이상한 별명은 눌러서 내보낼 수 있어요.</p>
+        <p class="muted" style="font-size:14px;margin:6px 0 0">이상한 별명은 눌러서 내보낼 수 있어요. 내보낸 학생은 <b>다른 별명으로 바로 다시 들어올 수 있어요</b>(방을 새로 열 필요 없음).</p>
+        <div class="bans" id="bans" hidden>내보낸 별명 (눌러서 되돌리기)<div class="chips" id="banChips"></div></div>
+        <div class="music" id="music">
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="nm"><span id="mTitle">대기 음악</span><small id="mCredit"></small></span>
+          <button type="button" id="mPlay">▶ 음악</button>
+          <button type="button" id="mNext" title="다른 곡">⏭ 다른 곡</button>
+          <input type="range" id="mVol" min="0" max="100" value="55" aria-label="음악 크기">
+        </div>
       </div>
     </div>
   </section>
@@ -288,6 +338,7 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
     <button class="btn go big" id="joinBtn" type="button" style="width:100%;margin-top:14px">들어가기 ⚡</button>
     <p class="msg" id="jMsg" role="alert"></p>
     <p class="muted" style="font-size:13px;margin:8px 0 0">별명과 답·점수만 선생님 화면에 보여요. 퀴즈가 끝나고 방을 닫으면 모두 지워져요.</p>
+    <p class="msg" id="jReady" style="font-size:13.5px"></p>
   </section>
   <section id="play" hidden>
     <div class="me"><span>⚡</span><span class="nm" id="meName"></span><span class="rk" id="meRank"></span><span class="sc" id="meScore">0</span></div>
@@ -299,7 +350,6 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
 <button class="tbtn sound" id="soundBtn" type="button" aria-pressed="true">🔊 소리</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="../concepts/data.js"></script>
 <script>
 /* =====================================================================
    역사 용어 스피드 퀴즈 (quiz/)
@@ -341,7 +391,7 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
     var ctx = null, on = ls('quiz-sound') !== '0';
     var btn = $('soundBtn');
     function paint() { btn.textContent = on ? '🔊 소리' : '🔇 소리'; btn.setAttribute('aria-pressed', String(on)); }
-    btn.onclick = function () { on = !on; ls('quiz-sound', on ? '1' : '0'); paint(); if (on) tone(660, .08); };
+    btn.onclick = function () { on = !on; ls('quiz-sound', on ? '1' : '0'); paint(); if (on) tone(660, .08); if (typeof Music !== 'undefined') Music.mute(!on); };
     paint();
     function ac() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (ctx && ctx.state === 'suspended') ctx.resume(); return ctx; }
     function tone(f, d, type, vol, when) {
@@ -359,8 +409,62 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       wrong: function () { tone(220, .25, 'sawtooth', .12); tone(165, .3, 'sawtooth', .1, .15); },
       coin: function () { tone(988, .06, 'square', .1); tone(1319, .14, 'square', .1, .06); },
       fanfare: function () { [523, 523, 523, 698, 880, 1047].forEach(function (f, i) { tone(f, i === 5 ? .6 : .14, 'triangle', .2, i * .15); }); },
-      join: function () { tone(740, .07, 'sine', .12); }
+      join: (function () { var last = 0; return function () { var t = Date.now(); if (t - last < 150) return; last = t; tone(740, .07, 'sine', .12); }; })(),
+      isOn: function () { return on; },
+      setOn: function (v) { on = !!v; ls('quiz-sound', on ? '1' : '0'); paint(); }
     };
+  })();
+
+  /* ---------- 대기실 음악 (선생님 화면만, 무료 음원 CC BY 4.0) ---------- */
+  var Music = (function () {
+    var TR = [
+      { f: 'bgm/monkeys_spinning_monkeys.mp3', t: 'Monkeys Spinning Monkeys' },
+      { f: 'bgm/fluffing_a_duck.mp3', t: 'Fluffing a Duck' },
+      { f: 'bgm/sneaky_snitch.mp3', t: 'Sneaky Snitch' },
+      { f: 'bgm/carefree.mp3', t: 'Carefree' }
+    ];
+    var au = null, k = +(ls('quiz-bgm-k') || 0) % TR.length, want = false, fadeT = null;
+    var vol = Math.min(1, Math.max(0, +(ls('quiz-bgm-vol') || 55) / 100));
+    function el(id) { return document.getElementById(id); }
+    function paint() {
+      var box = el('music'); if (!box) return;
+      var playing = au && !au.paused;
+      box.classList.toggle('on', !!playing);
+      el('mPlay').textContent = playing ? '⏸ 멈춤' : '▶ 음악';
+      el('mTitle').textContent = '♪ ' + TR[k].t;
+      el('mCredit').innerHTML = '“' + TR[k].t + '” Kevin MacLeod (incompetech.com) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
+    }
+    function load() {
+      if (au) { au.pause(); au.removeAttribute('src'); }
+      au = new Audio(TR[k].f); au.preload = 'auto'; au.volume = vol;
+      au.onended = function () { next(true); };
+      au.onplay = au.onpause = paint;
+    }
+    function play() {
+      want = true; clearInterval(fadeT);
+      if (!Snd.isOn()) { paint(); return; }
+      if (!au) load();
+      au.volume = vol;
+      var p = au.play(); if (p && p.catch) p.catch(function () { paint(); });  // 브라우저가 막으면 ▶ 버튼으로
+      paint();
+    }
+    function next(auto) { k = (k + 1) % TR.length; ls('quiz-bgm-k', String(k)); var was = want && (auto || (au && !au.paused)); load(); if (was) play(); else paint(); }
+    function stop(fade) {
+      want = false; clearInterval(fadeT);
+      if (!au || au.paused) { paint(); return; }
+      if (!fade) { au.pause(); paint(); return; }
+      fadeT = setInterval(function () { var v = au.volume - vol / 12; if (v <= 0.01) { clearInterval(fadeT); au.pause(); au.volume = vol; paint(); } else au.volume = v; }, 60);
+    }
+    document.addEventListener('DOMContentLoaded', paint);
+    setTimeout(function () {
+      if (!el('mPlay')) return;
+      el('mPlay').onclick = function () { if (au && !au.paused) stop(false); else { if (!Snd.isOn()) Snd.setOn(true); play(); } };
+      el('mNext').onclick = function () { next(false); };
+      el('mVol').value = Math.round(vol * 100);
+      el('mVol').oninput = function () { vol = this.value / 100; ls('quiz-bgm-vol', String(this.value)); if (au) au.volume = vol; };
+      paint();
+    }, 0);
+    return { play: play, stop: stop, mute: function (m) { if (m) stop(false); else if (want) play(); } };
   })();
 
   /* ---------- 팡팡 효과 ---------- */
@@ -390,20 +494,34 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
     FB.ready = loadScript(SDK + 'firebase-app-compat.js')
       .then(function () { return Promise.all([loadScript(SDK + 'firebase-auth-compat.js'), loadScript(SDK + 'firebase-database-compat.js')]); })
       .then(function () {
-        var name = IS_HOST ? 'quiz-host' : 'quiz-player';
-        var app = firebase.apps.filter(function (a) { return a.name === name; })[0] || firebase.initializeApp(FB_CONFIG, name);
+        // 교사: 'quiz-host' 앱 · 학생: 수업 페이지(live.js)와 같은 기본 앱 → 이 휴대폰에서 수업 사이트에 한 번이라도
+        // 들어왔으면 그때 만든 익명 계정을 그대로 씀. (Firebase 는 IP 하나에서 새 계정을 1시간에 100개까지만 만들어 줘서,
+        // 학교 와이파이로 학년 전체가 한꺼번에 처음 들어오면 101번째부터 막힘 → 계정을 기기에 저장해 다시 씀)
+        // 시험용 ?tab : 탭마다 다른 학생(예전 방식)
+        var TAB = !IS_HOST && params.has('tab');
+        var name = IS_HOST ? 'quiz-host' : TAB ? 'quiz-player' : '[DEFAULT]';
+        var app = firebase.apps.filter(function (a) { return a.name === name; })[0] || (name === '[DEFAULT]' ? firebase.initializeApp(FB_CONFIG) : firebase.initializeApp(FB_CONFIG, name));
         FB.db = firebase.database(app);
         FB.db.ref('.info/serverTimeOffset').on('value', function (s) { FB.offset = s.val() || 0; });
         var auth = firebase.auth(app);
-        // 학생: 탭(기기)마다 다른 사람으로 · 새로 고침해도 같은 사람 / 교사: 이 기기에 저장
-        return auth.setPersistence(IS_HOST ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION).then(function () {
+        return auth.setPersistence(TAB ? firebase.auth.Auth.Persistence.SESSION : firebase.auth.Auth.Persistence.LOCAL).then(function () {
+          // 저장된 계정을 먼저 읽고, 없을 때만 새로 만듦 (새 계정을 아끼려고)
           return new Promise(function (res, rej) {
-            var off = auth.onAuthStateChanged(function (u) { if (u) { off(); FB.uid = u.uid; res(u.uid); } });
-            auth.signInAnonymously().catch(rej);
+            var asked = false;
+            var off = auth.onAuthStateChanged(function (u) {
+              if (u) { off(); FB.uid = u.uid; res(u.uid); return; }
+              if (asked) return; asked = true;
+              auth.signInAnonymously().catch(function (e) { off(); rej(e); });
+            });
           });
         });
-      });
+      }).catch(function (e) { FB.ready = null; throw e; });
     return FB.ready;
+  }
+  function authErr(e) {
+    var c = e && e.code || '';
+    if (/too-many-requests|quota|operation-not-allowed/.test(c)) return '지금 이 와이파이에서 새 접속이 너무 많이 몰렸어요. 휴대폰 데이터(LTE·5G)로 바꾸고 다시 눌러 주세요.';
+    return '';
   }
   function now() { return Date.now() + FB.offset; }
   function ref(p) { return FB.db.ref(p); }
@@ -413,9 +531,18 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
   function badName(s) { var n = norm(s).replace(/[0-9]/g, ''); return BAD.some(function (b) { return n.indexOf(b) >= 0; }); }
 
   /* ================= 문제 은행 ================= */
+  // 개념 자료: concepts/data.js (Ⅵ·Ⅶ-01, 개념 학습실) + concepts/data-more.js (Ⅰ~Ⅴ·Ⅶ-02~03) — 선생님 화면에서만 불러옴
+  function allConcepts() {
+    var seen = {}, out = [];
+    (window.CONCEPTS || []).concat(window.CONCEPTS_MORE || []).forEach(function (c) { if (!seen[c.id]) { seen[c.id] = 1; out.push(c); } });
+    return out.sort(function (a, b) { return a.id.localeCompare(b.id, undefined, { numeric: true }); });
+  }
+  var ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ'];
+  var POOL_CACHE = {};
   function buildPool(ids) {
-    var C = (window.CONCEPTS || []).filter(function (c) { return ids.indexOf(c.id) >= 0; });
-    var all = window.CONCEPTS || [];
+    var key = ids.slice().sort().join(','); if (POOL_CACHE[key]) return POOL_CACHE[key];
+    var all = allConcepts();
+    var C = all.filter(function (c) { return ids.indexOf(c.id) >= 0; });
     var blankAns = {};   // 단원별 빈칸 정답 (보기용)
     all.forEach(function (c) {
       var u = c.id.split('-')[0];
@@ -438,6 +565,10 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
             var k = -1;
             var text = it.replace(/\[\[([^\]]+?)\]\]/g, function (m, inn) { k++; return k === bi ? '@@BLANK@@' : inn.split('::')[0].split('|')[0]; });
             text = strip(text);
+            // 앞뒤 말이 너무 짧으면(예: "( ) 때 전성기") 소주제 제목을 붙이고, 그래도 짧으면 빼기
+            var ctx = text.replace('@@BLANK@@', '').replace(/[^가-힣]/g, '').length;
+            if (ctx < 4) return;
+            if (ctx < 12) text = strip(s.h || c.title).replace(/^\d+\.\s*/, '') + ' — ' + text;
             var at = text.indexOf('@@BLANK@@');
             if (text.length > 120) { var a0 = Math.max(0, at - 55), a1 = Math.min(text.length, at + 75); text = (a0 > 0 ? '… ' : '') + text.slice(a0, a1) + (a1 < text.length ? ' …' : ''); }
             pool.push({ kind: 'blank', cid: c.id, text: text, answers: answers, ex: ex, d: distract(answers[0], c.id) });
@@ -445,14 +576,30 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
         });
       });
       (c.terms || []).forEach(function (t) {
-        pool.push({ kind: 'term', cid: c.id, text: '「' + strip(t[1]) + '」 — 이 뜻을 가진 용어는? @@BLANK@@', answers: [t[0]], ex: strip(t[0] + ': ' + t[1]), d: distract(t[0], c.id) });
+        var term = strip(t[0]), def = strip(t[1]), base = term.replace(/\([^)]*\)/g, '').trim();
+        if (!def || norm(def).indexOf(norm(base)) >= 0 || /와 /.test(base) && def.indexOf(base.split('와 ')[0]) >= 0) return;  // 뜻에 용어가 그대로 나오면 빼기
+        if (def.length > 110) return;
+        pool.push({ kind: 'term', cid: c.id, text: '「' + def + '」 — 이 뜻을 가진 용어는? @@BLANK@@', answers: [term].concat(base !== term ? [base] : []), ex: strip(term + ': ' + def), d: distract(term, c.id) });
       });
       (c.quiz || []).forEach(function (q) {
-        if (q.t !== 'pick' || !q.opts) return;
-        var text = strip(q.q).replace(/\(\s*\)/, '@@BLANK@@'); if (text.indexOf('@@BLANK@@') < 0) text += ' @@BLANK@@';
-        pool.push({ kind: 'pick', cid: c.id, text: text, answers: [q.opts[q.a]], ex: strip(q.ex || ''), d: q.opts.filter(function (o, i) { return i !== q.a; }) });
+        var qt = strip(String(q.q || '').replace(/<br\s*\/?>/g, ' ｜ '));
+        if (q.t === 'pick' && q.opts) {
+          var text = qt.replace(/\(\s*\)/, '@@BLANK@@');
+          var d = q.opts.filter(function (o, i) { return i !== q.a; });
+          // 보기가 2개뿐인 문제는 같은 단원 용어로 4지선다를 채움
+          distract(q.opts[q.a], c.id).forEach(function (x) { if (d.length < 3 && d.map(norm).indexOf(norm(x)) < 0) d.push(x); });
+          pool.push({ kind: 'pick', cid: c.id, text: text, answers: [q.opts[q.a]], ex: strip(q.ex || ''), d: d });
+        } else if (q.t === 'short' && q.a && q.a.length) {
+          var t2 = /\(\s*\)/.test(qt) ? qt.replace(/\(\s*\)/, '@@BLANK@@') : qt;
+          pool.push({ kind: 'short', cid: c.id, text: t2, answers: q.a.map(strip), ex: strip(q.ex || ''), d: distract(q.a[0], c.id) });
+        } else if (q.t === 'mc' && q.opts && q.opts.length >= 4 && typeof q.a === 'number') {
+          var opts = q.opts.map(strip);
+          if (opts.some(function (o) { return o.length > 48; })) return;  // 너무 긴 보기는 화면에 안 맞음
+          pool.push({ kind: 'mc', cid: c.id, text: qt, answers: [opts[q.a]], ex: strip(q.ex || ''), d: opts.filter(function (o, i) { return i !== q.a; }) });
+        }
       });
     });
+    POOL_CACHE[key] = pool;
     return pool;
   }
   function makeQuestions(ids, n, mode) {
@@ -460,10 +607,10 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
     // 같은 정답이 두 번 나오지 않게
     pool.forEach(function (p) { var k = norm(p.answers[0]); if (out.length < n && !used[k] && p.d.length >= 1) { used[k] = 1; out.push(p); } });
     return out.map(function (p, i) {
-      var canType = p.answers[0].length <= 12 && p.kind !== 'pick';
+      var canType = p.answers[0].length <= 12 && p.kind !== 'pick' && p.kind !== 'mc';
       var type = mode === 'type' ? (canType ? 'type' : 'pick') : mode === 'mix' ? (canType && i % 3 === 2 ? 'type' : 'pick') : 'pick';
-      var q = { text: p.text, type: type, ex: p.ex, ans: p.answers };
-      if (type === 'pick') { var opts = shuffle([p.answers[0]].concat(p.d.slice(0, 3))); q.opts = opts; q.a = opts.indexOf(p.answers[0]); }
+      var q = { text: p.text, type: type, ex: p.ex, ans: p.answers, cid: p.cid };
+      if (type === 'pick') { var opts = shuffle([p.answers[0]].concat(shuffle(p.d).slice(0, 3))); q.opts = opts; q.a = opts.indexOf(p.answers[0]); }
       return q;
     });
   }
@@ -479,7 +626,12 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
   function hostInit() {
     $('host').hidden = false; $('hSetup').hidden = true; $('hLogin').hidden = false;
     function pm(t, k) { $('pwMsg').textContent = t || ''; $('pwMsg').className = 'msg' + (k ? ' ' + k : ''); }
-    function pass(pw) { ss('t-pw', pw); $('hLogin').hidden = true; $('hSetup').hidden = false; hostStart(); }
+    function pass(pw) {
+      ss('t-pw', pw); $('hLogin').hidden = true; $('hSetup').hidden = false;
+      // 문제 자료는 선생님 화면에서만 불러옴 (학생 휴대폰은 가볍게)
+      Promise.all([loadScript('../concepts/data.js'), loadScript('../concepts/data-more.js')])
+        .then(hostStart).catch(function () { $('sets').innerHTML = '<p class="msg err">문제 자료를 불러오지 못했어요. 새로 고침해 주세요.</p>'; });
+    }
     var saved = ss('t-pw');
     if (saved) {
       pm('교사 비밀번호를 확인하는 중…');
@@ -498,16 +650,49 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
     $('host').hidden = false;
     var cfg = { n: ls('quiz-n') || '10', dur: ls('quiz-dur') || '20', mode: ls('quiz-mode') || 'mix', auto: ls('quiz-auto') || '1' };
     var picked = (ls('quiz-sets') || '').split(',').filter(Boolean);
-    var C = window.CONCEPTS || [];
-    if (!picked.length) picked = C.map(function (c) { return c.id; });
-    $('sets').innerHTML = C.map(function (c) {
-      return '<label class="set"><input type="checkbox" value="' + esc(c.id) + '"' + (picked.indexOf(c.id) >= 0 ? ' checked' : '') + '><span><b>' + esc(c.id) + '</b>' + esc(c.title) + '</span></label>';
+    var C = allConcepts();
+    if (!picked.length) picked = C.filter(function (c) { return /^[67]-/.test(c.id); }).map(function (c) { return c.id; });
+    // 대단원(Ⅰ~Ⅶ)별로 묶기
+    var groups = [];
+    C.forEach(function (c) {
+      var u = +c.id.split('-')[0], g = groups[groups.length - 1];
+      if (!g || g.u !== u) { g = { u: u, name: String(c.unit || '').split(' · ')[0].replace(/^[ⅠⅡⅢⅣⅤⅥⅦ]+\.\s*/, ''), items: [] }; groups.push(g); }
+      g.items.push(c);
+    });
+    $('sets').innerHTML = groups.map(function (g) {
+      var on = g.items.filter(function (c) { return picked.indexOf(c.id) >= 0; }).length;
+      return '<details class="ug" data-u="' + g.u + '"' + (on ? ' open' : '') + '><summary><span class="ut">' + ROMAN[g.u] + '. ' + esc(g.name) + '<small>소단원 ' + g.items.length + '개</small></span><span class="uc"></span><button type="button" class="ua">단원 전체</button></summary>' +
+        '<div class="sets">' + g.items.map(function (c) {
+          return '<label class="set"><input type="checkbox" value="' + esc(c.id) + '"' + (picked.indexOf(c.id) >= 0 ? ' checked' : '') + '><span><b>' + esc(c.id) + '</b>' + esc(c.title) + (c.src && c.src.indexOf('교과서') === 0 ? '<span class="src" title="개념 학습지가 없어 교과서 본문으로 만든 문제">교과서</span>' : '') + '</span></label>';
+        }).join('') + '</div></details>';
     }).join('');
     function chosen() { return [].map.call(document.querySelectorAll('#sets input:checked'), function (x) { return x.value; }); }
-    function poolInfo() { var p = buildPool(chosen()); $('poolInfo').textContent = '고른 범위의 문제 ' + p.length + '개'; }
+    function poolInfo() {
+      var ids = chosen(), p = buildPool(ids);
+      document.querySelectorAll('#sets .ug').forEach(function (d) {
+        var all = d.querySelectorAll('input'), n = d.querySelectorAll('input:checked').length;
+        d.querySelector('.uc').textContent = n ? n + '/' + all.length + ' 선택' : '';
+        d.querySelector('.ua').setAttribute('aria-pressed', String(n === all.length));
+        d.querySelector('.ua').textContent = n === all.length ? '단원 빼기' : '단원 전체';
+      });
+      $('poolInfo').textContent = ids.length ? '소단원 ' + ids.length + '개 · 만들 수 있는 문제 ' + p.length + '개' : '범위를 골라 주세요.';
+    }
     $('sets').onchange = poolInfo; poolInfo();
-    $('allSets').onclick = function () { document.querySelectorAll('#sets input').forEach(function (x) { x.checked = true; }); poolInfo(); };
-    $('noSets').onclick = function () { document.querySelectorAll('#sets input').forEach(function (x) { x.checked = false; }); poolInfo(); };
+    $('sets').onclick = function (e) {
+      var b = e.target.closest('.ua'); if (!b) return;
+      e.preventDefault();
+      var d = b.closest('.ug'), all = d.querySelectorAll('input'), full = d.querySelectorAll('input:checked').length === all.length;
+      all.forEach(function (x) { x.checked = !full; }); if (!full) d.open = true; poolInfo();
+    };
+    $('quick').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var q = b.getAttribute('data-q'), us = q === 'all' ? ROMAN.slice(1) : q === 'none' ? [] : q.split(',');
+      document.querySelectorAll('#sets .ug').forEach(function (d) {
+        var on = us.indexOf(ROMAN[+d.getAttribute('data-u')]) >= 0;
+        d.querySelectorAll('input').forEach(function (x) { x.checked = on; }); d.open = on && us.length < 7;
+      });
+      poolInfo();
+    };
     document.querySelectorAll('.seg').forEach(function (g) {
       var k = g.getAttribute('data-k');
       function paint() { g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === cfg[k])); }); }
@@ -515,8 +700,11 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       paint();
     });
 
-    var S = null, presOff = null, online = {}, tickT = null, phaseT = null;
-    function save() { if (S) ls('quiz-host-state', JSON.stringify(S)); else ls('quiz-host-state', null); }
+    var S = null, presOff = null, online = {}, tickT = null, phaseT = null, saveT = null;
+    // 기록 저장 (새로 고침 대비) — 200명이 한꺼번에 답할 때 버벅이지 않게 1초에 한 번만
+    function saveNow() { clearTimeout(saveT); saveT = null; if (S) ls('quiz-host-state', JSON.stringify(S)); else ls('quiz-host-state', null); }
+    function save(soon) { if (!soon || !S) return saveNow(); if (!saveT) saveT = setTimeout(saveNow, 1000); }
+    addEventListener('pagehide', function () { if (saveT) saveNow(); });
     function R(p) { return ref('live/' + S.code + p); }
 
     $('openBtn').onclick = function () {
@@ -527,7 +715,7 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       if (qs.length < 3) return msgSet('고른 범위에 문제가 너무 적어요. 범위를 더 골라 주세요.', 'err');
       $('openBtn').disabled = true; msgSet('방을 여는 중…');
       fbInit().then(function () { return openRoom(); }).then(function (code) {
-        S = { code: code, qs: qs, i: -1, phase: 'lobby', dur: +cfg.dur, auto: cfg.auto === '1', startAt: 0, players: {}, ans: {}, ban: {}, prevLeader: null, stats: [] };
+        S = { code: code, qs: qs, i: -1, phase: 'lobby', dur: +cfg.dur, auto: cfg.auto === '1', startAt: 0, players: {}, ans: {}, ban: {}, banN: {}, prevLeader: null, stats: [] };
         save(); enterLobby();
       }).catch(function (e) { msgSet('방을 열지 못했어요: ' + (e && e.message || e), 'err'); })
         .then(function () { $('openBtn').disabled = false; });
@@ -552,22 +740,32 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       function onSnap(s) {
         var uid = s.key, v = s.val(); if (!v) return;
         online[uid] = true;
-        if (S.ban[uid]) return;
+        var jid = String(v.jid || '');
+        S.banN = S.banN || {};
+        if (S.ban[uid]) {
+          // 내보낸 학생이 '새로 입장'(입장 번호가 바뀜)했을 때
+          if (!jid || jid === S.ban[uid]) return;              // 아직 그 별명 그대로 → 계속 막기
+          if (norm(v.name) === S.banN[uid]) {                   // 같은 별명으로 다시 → 다시 막기
+            S.ban[uid] = jid; save(); publish(); return;
+          }
+          delete S.ban[uid]; delete S.banN[uid]; delete S.players[uid];  // 새 별명 → 새 학생으로 받아 줌
+          save(); publish();
+        }
         var p = S.players[uid];
-        if (!p) { p = S.players[uid] = { n: String(v.name || '?').slice(0, 10), s: 0, st: 0, r: 0, pr: 0, d: 0, ok: null }; Snd.join(); }
-        p.n = String(v.name || p.n).slice(0, 10);
+        if (!p) { p = S.players[uid] = { n: String(v.name || '?').slice(0, 10), s: 0, st: 0, r: 0, pr: 0, d: 0, ok: null, j: jid }; Snd.join(); if (S.phase === 'lobby') pubSoon(); }
+        p.n = String(v.name || p.n).slice(0, 10); if (jid) p.j = jid;
         var m = String(v.step || '').match(/^(\d+)\|(t\|)?(.*)$/);
         if (m && S.phase === 'question' && +m[1] === S.i) {
           var A = S.ans[S.i] = S.ans[S.i] || {};
           if (!A[uid]) {
             var at = typeof v.at === 'number' ? v.at : now();
-            if (at <= S.startAt + S.dur * 1000 + 1500) { A[uid] = { a: m[2] ? m[3] : +m[3], at: at }; save(); }
+            if (at <= S.startAt + S.dur * 1000 + 1500) { A[uid] = { a: m[2] ? m[3] : +m[3], at: at }; save(true); }
           }
         }
-        renderLive();
+        renderSoon();
       }
       var h1 = pr.on('child_added', onSnap), h2 = pr.on('child_changed', onSnap);
-      var h3 = pr.on('child_removed', function (s) { delete online[s.key]; renderLive(); });
+      var h3 = pr.on('child_removed', function (s) { delete online[s.key]; renderSoon(); });
       presOff = function () { pr.off('child_added', h1); pr.off('child_changed', h2); pr.off('child_removed', h3); };
     }
     function activeIds() { return Object.keys(S.players).filter(function (u) { return !S.ban[u]; }); }
@@ -585,6 +783,12 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       return R('/timer').set({ state: 'idle', quiz: pub });
     }
     function ranked() { return activeIds().sort(function (a, b) { return S.players[b].s - S.players[a].s || S.players[a].n.localeCompare(S.players[b].n); }); }
+    // 대기실 인원 수는 학생 휴대폰에도 보이므로, 한꺼번에 들어올 때는 1.5초에 한 번만 내보냄
+    var pubT = null;
+    function pubSoon() { if (!pubT) pubT = setTimeout(function () { pubT = null; if (S && S.phase === 'lobby') publish(); }, 1500); }
+    // 화면 다시 그리기도 몰아서 한 번에 (200명 접속·답 제출 대비)
+    var rafR = 0;
+    function renderSoon() { if (!rafR) rafR = requestAnimationFrame(function () { rafR = 0; renderLive(); }); }
 
     /* 대기실 */
     function enterLobby() {
@@ -594,11 +798,20 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       $('qr').innerHTML = '';
       try { new QRCode($('qr'), { text: url, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { $('qr').textContent = url; }
       listen(); publish(); renderLive();
+      Music.play();
     }
     $('chips').onclick = function (e) {
       var c = e.target.closest('.chip'); if (!c) return;
       var u = c.getAttribute('data-u'), p = S.players[u];
-      if (p && confirm('「' + p.n + '」을(를) 내보낼까요?')) { S.ban[u] = 1; save(); publish(); renderLive(); }
+      if (p && confirm('「' + p.n + '」을(를) 내보낼까요?\n(그 학생은 다른 별명으로 바로 다시 들어올 수 있어요)')) {
+        S.banN = S.banN || {};
+        S.ban[u] = p.j || '1'; S.banN[u] = norm(p.n); save(); publish(); renderLive();
+      }
+    };
+    $('banChips').onclick = function (e) {
+      var c = e.target.closest('.chip'); if (!c) return;
+      var u = c.getAttribute('data-u'), p = S.players[u];
+      if (p && confirm('「' + p.n + '」을(를) 다시 들어오게 할까요?')) { delete S.ban[u]; if (S.banN) delete S.banN[u]; save(); publish(); renderLive(); }
     };
     $('startBtn').onclick = function () { S.i = -1; next(); };
     $('closeBtn1').onclick = function () { closeRoom(true); };
@@ -611,7 +824,24 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       if (!$('hLobby').hidden) {
         $('lobbyCount').textContent = onlineIds().length + '명 입장';
         $('startBtn').disabled = !onlineIds().length;
-        $('chips').innerHTML = ids.map(function (u) { return '<span class="chip' + (online[u] ? '' : ' off') + '" data-u="' + esc(u) + '" title="눌러서 내보내기">' + esc(S.players[u].n) + '</span>'; }).join('') || '<span class="muted">아직 아무도 없어요. QR을 찍어 들어오세요!</span>';
+        var ch = $('chips');
+        ch.classList.toggle('many', ids.length > 40); ch.classList.toggle('lots', ids.length > 110);
+        // 새로 들어온 학생만 덧붙이고, 있던 칩은 상태만 바꿈 (200명이어도 화면이 깜빡이지 않게)
+        var have = {}; [].forEach.call(ch.querySelectorAll('.chip'), function (el) { have[el.getAttribute('data-u')] = el; });
+        if (!ids.length) ch.innerHTML = '<span class="muted">아직 아무도 없어요. QR을 찍어 들어오세요!</span>';
+        else {
+          var emp = ch.querySelector('.muted'); if (emp) emp.remove();
+          ids.forEach(function (u) {
+            var el = have[u];
+            if (!el) { el = document.createElement('span'); el.className = 'chip'; el.setAttribute('data-u', u); el.title = '눌러서 내보내기'; ch.appendChild(el); }
+            if (el.textContent !== S.players[u].n) el.textContent = S.players[u].n;
+            el.classList.toggle('off', !online[u]); delete have[u];
+          });
+          Object.keys(have).forEach(function (u) { have[u].remove(); });
+        }
+        var bans = Object.keys(S.ban || {}).filter(function (u) { return S.players[u]; });
+        $('bans').hidden = !bans.length;
+        $('banChips').innerHTML = bans.map(function (u) { return '<span class="chip ban" data-u="' + esc(u) + '" title="눌러서 되돌리기">' + esc(S.players[u].n) + '</span>'; }).join('');
       }
       $('sPlayers').textContent = onlineIds().length + '명';
       if (S.phase === 'question') {
@@ -629,6 +859,7 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       if (S.phase === 'question') return reveal();
       if (S.phase === 'reveal') return board();
       if (S.i + 1 >= S.qs.length) return toEnd();
+      Music.stop(true);
       S.i++; S.phase = 'count'; save();
       $('hSetup').hidden = true; $('hLobby').hidden = true; $('hStage').hidden = false;
       $('sCode').textContent = '코드 ' + S.code;
@@ -777,7 +1008,7 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
     }
     function closeRoom(ask) {
       if (ask && !confirm('방을 닫을까요? 학생 별명과 점수 기록이 모두 지워져요.')) return;
-      clearT();
+      clearT(); Music.stop(false);
       if (presOff) presOff();
       var code = S.code;
       Promise.all([
@@ -810,8 +1041,11 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
   /* ================= 학생 ================= */
   function playerInit() {
     $('stu').hidden = false;
-    var P = { code: '', name: '', st: null, answered: -1, lastPhaseKey: '', myAns: null, off: null, score: 0 };
+    var P = { code: '', name: '', jid: '', st: null, answered: -1, lastPhaseKey: '', myAns: null, off: null, score: 0 };
     var saved = null; try { saved = JSON.parse(ss('quiz-me') || 'null'); } catch (e) { }
+    // 페이지를 열자마자 접속 준비(익명 계정)를 해 둠 → 전날 미리 열어 두면 당일 와이파이 제한에 안 걸림
+    fbInit().then(function () { var r = $('jReady'); if (r && !P.code) { r.textContent = '✅ 이 휴대폰은 퀴즈 접속 준비가 됐어요.'; r.className = 'msg ok'; } })
+      .catch(function (e) { var r = $('jReady'); if (r) { r.textContent = authErr(e) || '인터넷 연결을 확인해 주세요.'; r.className = 'msg err'; } });
     $('jCode').value = (params.get('c') || (saved && saved.code) || '').replace(/\D/g, '').slice(0, 4);
     $('jName').value = (saved && saved.name) || ls('quiz-nick') || '';
     if ($('jCode').value) $('jName').focus(); else $('jCode').focus();
@@ -828,19 +1062,21 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
         var m = s.val();
         if (!m || m.closed || m.page !== 'quiz/' || now() - (m.createdAt || 0) > 12 * 3600 * 1000) throw new Error('noroom');
         P.code = code; P.name = name.slice(0, 10);
-        ss('quiz-me', JSON.stringify({ code: code, name: P.name })); ls('quiz-nick', P.name);
+        // 입장할 때마다 새 입장 번호(jid) — 같은 탭에서 새로 고침하면 같은 번호를 이어 씀
+        P.jid = saved && saved.code === code && saved.name === P.name && saved.jid ? saved.jid : Math.random().toString(36).slice(2, 10);
+        ss('quiz-me', JSON.stringify({ code: code, name: P.name, jid: P.jid })); ls('quiz-nick', P.name);
         return send('j');
       }).then(function () {
         jm(''); $('jForm').hidden = true; $('play').hidden = false; $('meName').textContent = P.name;
         watch();
       }).catch(function (e) {
-        jm(e && e.message === 'noroom' ? '그런 퀴즈 방이 없어요. 코드를 다시 확인해 주세요.' : '들어가지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', 'err');
+        jm(e && e.message === 'noroom' ? '그런 퀴즈 방이 없어요. 코드를 다시 확인해 주세요.' : authErr(e) || '들어가지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', 'err');
       }).then(function () { $('joinBtn').disabled = false; });
     };
     function send(step) {
       var r = ref('live/' + P.code + '/presence/' + FB.uid);
       r.onDisconnect().remove();
-      return r.set({ name: P.name, cls: '퀴즈', num: '0', page: '퀴즈', step: String(step).slice(0, 28), vis: !document.hidden, act: now(), away: 0, demo: false, at: firebase.database.ServerValue.TIMESTAMP });
+      return r.set({ name: P.name, jid: P.jid, cls: '퀴즈', num: '0', page: '퀴즈', step: String(step).slice(0, 28), vis: !document.hidden, act: now(), away: 0, demo: false, at: firebase.database.ServerValue.TIMESTAMP });
     }
     // 잠깐 끊겼다 돌아와도 다시 붙기
     setInterval(function () { if (P.code && P.st && P.st.phase !== 'closed') send(P.answered >= 0 && P.st && P.answered === P.st.i ? P.lastStep || 'j' : 'j').catch(function () { }); }, 20000);
@@ -856,7 +1092,16 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
       var st = P.st, body = $('playBody');
       clearInterval(timerT);
       if (!st) { body.innerHTML = '<div class="card state"><div class="mid">선생님 화면을 기다리는 중…</div></div>'; return; }
-      if (st.ban && st.ban[FB.uid]) { body.innerHTML = '<div class="card state no"><div class="mid">선생님이 이 별명을 내보냈어요.</div><p>다른 별명으로 다시 들어와 주세요.</p><a class="btn" href="./?c=' + esc(P.code) + '">다시 들어가기</a></div>'; ss('quiz-me', null); return; }
+      if (st.ban && st.ban[FB.uid] && (st.ban[FB.uid] === P.jid || st.ban[FB.uid] === '1')) {
+        // 내보내졌을 때: 이 화면에서 바로 새 별명을 써서 다시 들어감 (방을 새로 만들 필요 없음)
+        if (P.off) P.off(); P.off = null;
+        ss('quiz-me', null); ls('quiz-nick', null);
+        var code = P.code; P.code = ''; P.st = null; P.lastPhaseKey = '';
+        $('play').hidden = true; $('jForm').hidden = false;
+        $('jCode').value = code; $('jName').value = ''; $('jName').focus();
+        jm('선생님이 그 별명을 내보냈어요. 바르고 고운 별명으로 다시 들어와 주세요 🙂', 'err');
+        return;
+      }
       var me = mine();
       $('meScore').textContent = (me ? me.s : 0).toLocaleString('ko-KR');
       $('meRank').textContent = me && me.r ? me.r + '위' : '';
