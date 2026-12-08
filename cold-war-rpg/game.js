@@ -1084,28 +1084,60 @@ var UI = window.CWUI = {
   miniDone: function () { MUS.chapter(); MAP.scene.setVisible(true); MAP.scene.resume(); $('hud').classList.remove('hidden'); var f = UI._mini; UI._mini = null; if (f) f(); },
   typing: function () {
     return new Promise(function (done) {
-      var w = $('typing'), box = $('twBox'), L = D.typing, i = 0, skip = 0, t0 = Date.now(), lines = [];
+      var w = $('typing'), box = $('twBox'), L = D.typing, i = 0, skip = 0, t0 = Date.now(), lines = [], prevW = '', prevAt = 0;
+      var vv = window.visualViewport, h0 = Math.max(window.innerHeight, vv ? vv.height : 0);
       function norm(v) { return String(v).replace(/[\s·.,]/g, ''); }
+      // 화면 키보드가 올라오면 보이는 부분(visualViewport)에 창을 맞추고, 지난 줄은 한 줄만 남겨 작게 보여 준다
+      function fit() {
+        if (!vv) return;
+        var kb = vv.height < h0 - 120;
+        w.classList.toggle('kbopen', kb);
+        w.style.top = kb ? vv.offsetTop + 'px' : ''; w.style.height = kb ? vv.height + 'px' : ''; w.style.bottom = kb ? 'auto' : '';
+        if (kb) { var t = box.querySelector('.twp'); if (t) t.scrollTop = t.scrollHeight; }
+      }
+      if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
       w.classList.remove('hidden'); UI.busy = true;
+      // 입력칸은 한 번만 만들고 계속 쓴다(줄마다 새로 만들면 휴대폰 키보드가 닫혔다 열림)
+      box.innerHTML = '<div class="twh"><b>1955 반둥 · 아시아·아프리카 회의 회의록</b><span id="twCnt"></span></div><div class="twp" id="twP"></div>' +
+        '<div class="twi" id="twRow"><input class="inp" id="twIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="btn ghost" type="button" id="twSkip">넘기기</button></div>' +
+        '<p class="note" id="twMsg">띄어쓰기는 틀려도 괜찮아요. 다 치면 저절로 다음 줄로 넘어가요.</p><div class="actions hidden" id="twEnd"><button class="btn" type="button" id="twGo">계속 ▶</button></div>';
+      var inp = $('twIn');
       function draw() {
         var cur = L[i];
-        box.innerHTML = '<div class="twh"><b>1955 반둥 · 아시아·아프리카 회의 회의록</b><span>' + (i < L.length ? (i + 1) + ' / ' + L.length : '완성') + '</span></div>' +
-          '<div class="twp">' + lines.map(function (l) { return '<p class="done">' + esc(l) + '</p>'; }).join('') +
-          (cur ? '<p class="now">' + esc(cur.s).replace(/\[(.+?)\]/, '<mark>$1</mark>') + '</p>' : '<p class="fin">— 회의록 완성 —</p>') + '</div>' +
-          (cur ? '<div class="twi"><input class="inp" id="twIn" autocomplete="off" spellcheck="false" placeholder="노란 낱말을 쳐 보세요: ' + esc(cur.w) + '"><button class="btn ghost" type="button" id="twSkip">이 줄 넘기기</button></div><p class="note" id="twMsg">띄어쓰기는 틀려도 괜찮아요. 다 치면 저절로 다음 줄로 넘어가요.</p>'
-               : '<div class="actions"><button class="btn" type="button" id="twGo">계속 ▶</button></div>');
-        if (cur) {
-          var inp = $('twIn'); inp.focus();
-          inp.oninput = function () { SFX.tick(); if (norm(inp.value) === norm(cur.w)) { inp.oninput = null; inp.blur(); tone(1760, 0.12, 'triangle', 0.05); tone(2350, 0.18, 'triangle', 0.04, 0.06); lines.push(cur.s.replace(/[\[\]]/g, '')); i++; setTimeout(draw, 60); } };
-          inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); if (norm(inp.value) !== norm(cur.w)) { SFX.bad(); $('twMsg').textContent = '노란 낱말과 똑같이 쳐 보세요: ' + cur.w; } } };
-          $('twSkip').onclick = function () { skip++; lines.push(cur.s.replace(/[\[\]]/g, '')); i++; draw(); };
-        } else {
-          SFX.fanfare();
-          S.mini.typing = { done: L.length - skip, total: L.length, sec: Math.round((Date.now() - t0) / 1000) }; save();
-          $('twGo').onclick = function () { w.classList.add('hidden'); MUS.chapter(); done(S.mini.typing); };
-        }
+        $('twCnt').textContent = cur ? (i + 1) + ' / ' + L.length : '완성';
+        $('twP').innerHTML = lines.map(function (l) { return '<p class="done">' + esc(l) + '</p>'; }).join('') +
+          (cur ? '<p class="now">' + esc(cur.s).replace(/\[(.+?)\]/, '<mark>$1</mark>') + '</p>' : '<p class="fin">— 회의록 완성 —</p>');
+        $('twP').scrollTop = $('twP').scrollHeight;
+        if (cur) { inp.placeholder = '노란 낱말: ' + cur.w; fit(); return; }
+        inp.blur(); $('twRow').classList.add('hidden'); $('twMsg').classList.add('hidden'); $('twEnd').classList.remove('hidden');
+        SFX.fanfare();
+        S.mini.typing = { done: L.length - skip, total: L.length, sec: Math.round((Date.now() - t0) / 1000) }; save();
+        $('twGo').onclick = function () {
+          if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); }
+          w.classList.add('hidden'); w.classList.remove('kbopen'); w.style.top = w.style.height = w.style.bottom = '';
+          MUS.chapter(); done(S.mini.typing);
+        };
       }
+      function next(ok) {
+        var cur = L[i]; if (!cur) return;
+        if (ok) { tone(1760, 0.12, 'triangle', 0.05); tone(2350, 0.18, 'triangle', 0.04, 0.06); } else skip++;
+        lines.push(cur.s.replace(/[\[\]]/g, '')); prevW = cur.w; prevAt = Date.now(); i++;
+        $('twMsg').textContent = '띄어쓰기는 틀려도 괜찮아요. 다 치면 저절로 다음 줄로 넘어가요.';
+        setTimeout(function () { inp.value = ''; }, 0); draw();
+      }
+      // 한글은 마지막 글자가 조합 중일 때 넘어가므로, 칸을 비운 뒤 남은 조각(지난 낱말의 끝 글자)이 다시 들어오면 지운다
+      function stray() { var v = inp.value; if (v && Date.now() - prevAt < 800 && norm(prevW).slice(-norm(v).length) === norm(v)) { inp.value = ''; return true; } return false; }
+      inp.addEventListener('input', function () {
+        if (stray()) return; SFX.tick();
+        var cur = L[i]; if (cur && norm(inp.value) === norm(cur.w)) next(true);
+      });
+      inp.addEventListener('compositionend', function () { setTimeout(stray, 0); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var cur = L[i]; if (cur && norm(inp.value) !== norm(cur.w)) { SFX.bad(); $('twMsg').textContent = '노란 낱말과 똑같이 쳐 보세요: ' + cur.w; } } });
+      inp.addEventListener('focus', function () { setTimeout(fit, 300); });
+      $('twSkip').addEventListener('pointerdown', function (e) { e.preventDefault(); });   // 넘기기를 눌러도 키보드가 닫히지 않게
+      $('twSkip').onclick = function () { next(false); };
       draw();
+      if (!TOUCH) inp.focus();
     });
   },
   senior: function () {

@@ -185,6 +185,15 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
 .twp .fin{text-align:center;color:var(--red);font-weight:700}
 .twi{display:flex;gap:8px;margin-top:10px}
 .twi .inp{flex:1;font-size:18px}
+#typing.kbopen{place-items:start center;padding:6px 8px;overflow:hidden}
+#typing.kbopen .tw{padding:8px 12px}
+#typing.kbopen .twh{margin-bottom:4px;padding-bottom:3px;font-size:13px}
+#typing.kbopen .twp{min-height:0;max-height:none;padding:2px 10px;font-size:14px}
+#typing.kbopen .twp .done{display:none}
+#typing.kbopen .twp .done:nth-last-child(2){display:block;opacity:.55}
+#typing.kbopen .twi{margin-top:6px}
+#typing.kbopen .twi .inp{min-height:40px;padding:4px 8px}
+#typing.kbopen #twMsg{display:none}
 /* 선배 외교관 보고서 예시 */
 .senior{background:#fffaf0;border:3px solid var(--ink);padding:10px 12px;margin:0 0 10px;max-height:38vh;overflow:auto;font-size:14px}
 .srh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
@@ -317,6 +326,6 @@ body.touch #joy.off{display:none}
 <script src="land.js?v=2"></script>
 <script src="data.js?v=4"></script>
 <script src="portrait.js?v=2"></script>
-<script src="game.js?v=6"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>
