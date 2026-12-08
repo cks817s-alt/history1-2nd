@@ -172,7 +172,7 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
 /* 미니게임 안내 */
 #miniTip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:25;font-size:14px;text-align:center;padding:6px 14px;max-width:calc(100% - 24px)}
 #rotate{display:none}
-@media(orientation:portrait) and (max-width:760px){#rotate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;padding:24px;background:#141222;color:#f4eedd;font-size:18px}#rotate b{display:block;color:#ffd34a;font-size:42px;margin-bottom:8px}}
+@media(orientation:portrait) and (max-width:760px),(orientation:portrait) and (pointer:coarse) and (max-width:1100px){#rotate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;padding:24px;background:#141222;color:#f4eedd;font-size:18px}#rotate b{display:block;color:#ffd34a;font-size:42px;margin-bottom:8px}}
 /* 반둥 회의록 타자 */
 .tw{width:min(680px,100%)}
 .twh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:6px;margin-bottom:10px}
@@ -196,12 +196,32 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
 .tg.a{background:#3d6fd6}.tg.b{background:#d27a1c}.tg.c{background:#3f9a5a}.tg.d{background:#9a3fb0}
 .srn{margin:8px 0 4px;background:var(--paper2);padding:6px 8px}
 .src{margin:4px 0 0;padding-left:20px;font-size:13px}
+/* 손가락 이동판 · 손가락 안내 */
+.keys .tc{display:none}
+body.touch .keys .kb{display:none}
+body.touch .keys .tc{display:block}
+#joy{display:none;position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(20,18,34,.55);box-shadow:0 0 0 3px rgba(255,211,74,.8),0 6px 0 rgba(0,0,0,.35);z-index:22;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.touch #joy{display:block}
+body.touch #joy.off{display:none}
+#joy b{position:absolute;color:rgba(255,211,74,.85);font-size:14px;line-height:1;pointer-events:none}
+#joy b:nth-child(1){top:8px;left:50%;transform:translateX(-50%)}#joy b:nth-child(2){bottom:8px;left:50%;transform:translateX(-50%)}
+#joy b:nth-child(3){left:9px;top:50%;transform:translateY(-50%)}#joy b:nth-child(4){right:9px;top:50%;transform:translateY(-50%)}
+#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 3px var(--ink),0 4px 0 var(--ink);pointer-events:none}
+/* 가로 휴대폰처럼 키가 작은 화면 */
+@media(max-height:520px){
+ #start{place-items:start center;padding:8px}
+ .title{margin-bottom:6px}.title h1{font-size:34px;margin:4px 0 2px}.title p{font-size:13px}.title small{font-size:11px}
+ .card{padding:10px 14px}.card h2{font-size:16px;margin:0 0 4px}.row{margin:4px 0 6px}.inp{min-height:38px;padding:4px 8px}
+ .keys{margin:2px 0 6px}.note{font-size:12px;margin:4px 0 0}
+ #joy{width:112px;height:112px}#joy i{width:46px;height:46px;margin:-23px 0 0 -23px}
+ .twp{min-height:0;max-height:26vh}.twh{margin-bottom:6px}
+}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 </style>
 </head>
 <body>
 <div id="game" aria-label="냉전 외교관 게임 화면"></div>
-<div id="rotate"><div><b>↻</b>기기를 <b style="display:inline;font-size:inherit">가로</b>로 돌려 주세요.<br>크롬북·태블릿·컴퓨터에서 가장 잘 보여요.</div></div>
+<div id="rotate"><div><b>↻</b>기기를 <b style="display:inline;font-size:inherit">가로</b>로 돌려 주세요.<br>휴대폰·태블릿은 가로 화면에서 지도가 크게 보여요.</div></div>
 
 <div id="hud" class="hidden">
  <span class="chip" id="chapLbl">1장 냉전의 시작</span>
@@ -229,9 +249,11 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
     <label>이름 <input class="inp" id="stName" placeholder="이름" autocomplete="off"></label>
    </div>
    <div class="keys">
-    <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 또는 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span>
-    <span>화면을 누르면 그곳으로 이동</span>
-    <span><kbd>Space</kbd> 대화 넘기기</span>
+    <span class="kb"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 또는 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span>
+    <span class="kb">화면을 누르면 그곳으로 이동</span>
+    <span class="kb"><kbd>Space</kbd> 대화 넘기기</span>
+    <span class="tc">왼쪽 아래 <b>동그란 이동판</b>을 끌어서 이동 · 지도를 톡 누르면 그곳으로 이동</span>
+    <span class="tc">대화창을 톡 누르면 다음 대화</span>
    </div>
    <p class="note">주인공과 현지 사람들은 모두 <b>가상 인물</b>입니다. 외교관은 듣고 기록할 뿐, 역사의 결과는 바꿀 수 없어요. 모든 내용은 교과서와 같습니다.</p>
    <p class="note" id="startMsg"></p>
@@ -242,6 +264,7 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
   </div>
  </div>
 </section>
+<div id="joy" class="off" aria-hidden="true"><b>▲</b><b>▼</b><b>◀</b><b>▶</b><i></i></div>
 <a class="back" id="backLink" href="../" aria-label="수업 목록으로">← 수업 목록</a>
 
 <div id="cut"><div class="cutw l hidden" id="cutL"><div class="band"></div><div class="fig"></div></div><div class="cutw r hidden" id="cutR"><div class="band"></div><div class="fig"></div></div></div>
@@ -294,6 +317,6 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
 <script src="land.js?v=2"></script>
 <script src="data.js?v=4"></script>
 <script src="portrait.js?v=2"></script>
-<script src="game.js?v=4"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>

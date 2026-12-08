@@ -6,6 +6,12 @@ var D = window.CW;
 var $ = function (id) { return document.getElementById(id); };
 var VW = 480, VH = 270;
 var RW0 = 176, RW1 = 436;               // 비행장 활주로 범위                 // 화면 해상도(픽셀아트 기준)
+// 휴대폰·태블릿(손가락 입력)이면 키보드 안내 대신 손가락 안내를 보여 주고, 지도에 이동판을 띄운다.
+var TOUCH = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+function TT(kb, tc) { return TOUCH ? tc : kb; }
+function setTouch() { TOUCH = true; document.body.classList.add('touch'); }
+if (TOUCH) document.addEventListener('DOMContentLoaded', setTouch);
+window.addEventListener('touchstart', function () { if (!document.body.classList.contains('touch')) setTouch(); }, { passive: true });
 var K = 4, LON0 = -180, LAT0 = 64;      // 1도 = 4픽셀
 var MW = 1440, MH = 408;                // 세계 지도 크기(경도 360도 전체 → 왼쪽 끝과 오른쪽 끝이 이어진다)
 function wrapX(x) { return ((x % MW) + MW) % MW; }
@@ -467,12 +473,14 @@ class MapScene extends Phaser.Scene {
     this.tweens.add({ targets: [this.curtain, this.curtainLbl], alpha: 1, duration: 900, ease: 'Stepped', easeParams: [6] });
   }
   update(time, dt) {
-    var self = this, s = dt / 1000;
+    var self = this, s = dt / 1000, jv = !this.frozen && UI.playing && !UI.busy, jb = $('joy');
+    if (jb && jv === jb.classList.contains('off')) { jb.classList.toggle('off', !jv); if (!jv && UI.joy) UI.joy.reset(); }
     this.clouds.forEach(function (c) { c.x = wrapX(c.x + c.v * s); c.cps.forEach(function (k) { k.cl.x = c.x + k.ox; k.sh.x = c.x + k.ox + 14; }); });
     var pl = this.player, vx = 0, vy = 0, k = this.keys, moving = false;
     if (!this.frozen && UI.playing && !UI.busy) {
       if (k.LEFT.isDown || k.A.isDown) vx = -1; else if (k.RIGHT.isDown || k.D.isDown) vx = 1;
       if (k.UP.isDown || k.W.isDown) vy = -1; else if (k.DOWN.isDown || k.S.isDown) vy = 1;
+      if (!vx && !vy && UI.joy && (UI.joy.x || UI.joy.y)) { vx = UI.joy.x; vy = UI.joy.y; }
       if (vx || vy) this.target = null;
       else if (this.target) { var dx = this.target.x - pl.x, dy = this.target.y - pl.y, dd = Math.hypot(dx, dy); if (dd < 2) this.target = null; else { vx = dx / dd; vy = dy / dd; } }
       if (vx || vy) {
@@ -592,7 +600,7 @@ class Airlift extends Phaser.Scene {
     this.add.rectangle(10, 30, 140, 5).setOrigin(0).setStrokeStyle(1, 0x141222).setDepth(50);
     this.wind = txt(this, VW - 10, 8, '', 11, '#f4eedd').setOrigin(1, 0).setDepth(50);
     this.st = ctrl(this);
-    $('miniTip').innerHTML = '← → 수송기 이동 · <b>Space</b>/화면 톡 = 떨어뜨리기 · <b>초록 표시</b>가 활주로 안에 있을 때!';
+    $('miniTip').innerHTML = TT('← → 수송기 이동 · <b>Space</b>/화면 톡 = 떨어뜨리기 · <b>초록 표시</b>가 활주로 안에 있을 때!', '화면을 <b>좌우로 끌어</b> 수송기 이동 · 화면 <b>톡</b> = 떨어뜨리기 · <b>초록 표시</b>가 활주로 안에 있을 때!');
     $('miniTip').classList.remove('hidden'); clearTimeout(UI._tipT); UI._tipT = setTimeout(function () { $('miniTip').classList.add('hidden'); }, 6000);
     if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.95, 0.25);
   }
@@ -683,7 +691,7 @@ class Telegram extends Phaser.Scene {
     this.warn = txt(this, VW / 2 - 60, 120, '', 13, '#ff8080').setOrigin(0.5).setDepth(60);
     txt(this, 8, VH - 14, '결과는 바뀌지 않아요. 외교관은 확인된 사실만 본부에 알립니다.', 11, '#f4eedd').setDepth(50).setAlpha(0.85);
     this.st = ctrl(this);
-    $('miniTip').innerHTML = '← → 또는 손가락으로 전보함을 움직여 <b>사실인 낱말</b>만 받으세요 · 6개를 모으면 전보 완성!';
+    $('miniTip').innerHTML = TT('← → 또는 마우스로 전보함을 움직여 <b>사실인 낱말</b>만 받으세요 · 6개를 모으면 전보 완성!', '화면을 <b>좌우로 끌어</b> 전보함을 움직여 <b>사실인 낱말</b>만 받으세요 · 6개를 모으면 전보 완성!');
     $('miniTip').classList.remove('hidden'); clearTimeout(UI._tipT); UI._tipT = setTimeout(function () { $('miniTip').classList.add('hidden'); }, 6000);
     if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.9, 0.35);
   }
@@ -784,10 +792,21 @@ class Photo extends Phaser.Scene {
     this.msg = txt(this, VW / 2, 150, '', 13, '#ff9a8a').setOrigin(0.5).setDepth(60).setAlpha(0);
     this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,SPACE', false);
     this.ptr = null; this.tap = false;
-    this.input.on('pointermove', function (p) { self.ptr = { x: p.x, y: p.y }; });
-    this.input.on('pointerdown', function (p) { self.ptr = { x: p.x, y: p.y }; self.downAt = self.time.now; });
-    this.input.on('pointerup', function () { if (self.time.now - self.downAt < 260) self.tap = true; });
-    $('miniTip').innerHTML = '← ↑ ↓ → 또는 마우스·손가락으로 사진기를 움직여요 · 틀이 <b>초록</b>이 되면 <b>Space</b>/화면 톡 = 찰칵!';
+    // 손가락: 끌면 사진기가 따라오고, 찍기는 '찰칵' 버튼(톡 하면 그 자리로 옮기기만 함). 마우스: 따라오고 클릭 = 찰칵.
+    var BX = VW - 36, BY = VH - 34, BR = 24;
+    if (TOUCH) {
+      this.add.circle(BX, BY + 3, BR, 0x141222).setDepth(79);
+      this.shut = this.add.circle(BX, BY, BR, 0xffd34a).setStrokeStyle(3, 0x141222).setDepth(80);
+      txt(this, BX, BY, '찰칵', 12, '#141222', { stroke: '#ffd34a', strokeThickness: 0 }).setOrigin(0.5).setDepth(81);
+    }
+    function onBtn(p) { return TOUCH && Math.hypot(p.x - BX, p.y - BY) < BR + 8; }
+    this.input.on('pointermove', function (p) { if (self.btnHit) return; if (!p.wasTouch || p.isDown) self.ptr = { x: p.x, y: p.y }; });
+    this.input.on('pointerdown', function (p) {
+      if (onBtn(p)) { self.btnHit = true; self.tap = true; if (self.shut) { self.shut.setScale(0.88); self.time.delayedCall(120, function () { self.shut.setScale(1); }); } return; }
+      self.ptr = { x: p.x, y: p.y }; self.downAt = self.time.now;
+    });
+    this.input.on('pointerup', function (p) { if (self.btnHit) { self.btnHit = false; return; } if (!p.wasTouch && self.time.now - self.downAt < 260) self.tap = true; });
+    $('miniTip').innerHTML = TT('← ↑ ↓ → 또는 마우스로 사진기를 움직여요 · 틀이 <b>초록</b>이 되면 <b>Space</b>/클릭 = 찰칵!', '화면을 <b>손가락으로 끌어</b> 사진기를 움직여요 · 틀이 <b>초록</b>이 되면 오른쪽 아래 <b>찰칵</b> 버튼!');
     $('miniTip').classList.remove('hidden'); clearTimeout(UI._tipT); UI._tipT = setTimeout(function () { $('miniTip').classList.add('hidden'); }, 6000);
     if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.95, 0.3);
   }
@@ -897,7 +916,7 @@ class Africa extends Phaser.Scene {
       var best = null, bd = 18; self.flags.forEach(function (f) { if (f.state !== 1) return; var dd = Math.hypot(p.x - f.x, p.y - (f.y - 6)); if (dd < bd) { bd = dd; best = f; } });
       if (best) self.record(best);
     });
-    $('miniTip').innerHTML = '깃발이 오르면 <b>눌러서</b> 기록장에 적어요 (키보드는 <b>Space</b> = 가장 먼저 오른 깃발)';
+    $('miniTip').innerHTML = TT('깃발이 오르면 <b>눌러서</b> 기록장에 적어요 (키보드는 <b>Space</b> = 가장 먼저 오른 깃발)', '깃발이 오르면 <b>손가락으로 톡</b> 눌러서 기록장에 적어요');
     $('miniTip').classList.remove('hidden'); clearTimeout(UI._tipT); UI._tipT = setTimeout(function () { $('miniTip').classList.add('hidden'); }, 6000);
     if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.98, 0.25);
   }
@@ -980,11 +999,14 @@ var UI = window.CWUI = {
       function next(e) {
         if (e && e.target && e.target.id === 'dlgLink') return;
         if (typing) { clearInterval(typing); typing = null; $('dlgText').textContent = full; return; }
-        i++; if (i >= lines.length) { box.classList.add('hidden'); UI.cutOff(); box.removeEventListener('click', next); document.removeEventListener('keydown', kd); return done(); }
+        i++; if (i >= lines.length) { box.classList.add('hidden'); UI.cutOff(); box.removeEventListener('click', next); document.removeEventListener('keydown', kd); document.removeEventListener('pointerup', tapAny); return done(); }
         show();
       }
       function kd(e) { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); next(); } }
+      // 손가락으로는 대화창 말고 인물 그림이나 지도 어디를 눌러도 다음 대화로 넘어간다
+      function tapAny(e) { if (!e.target.closest('#dlg, a, button, #hud, input, select, textarea')) next(); }
       box.addEventListener('click', next); document.addEventListener('keydown', kd);
+      setTimeout(function () { if (!box.classList.contains('hidden')) document.addEventListener('pointerup', tapAny); }, 250);
       show();
     });
   },
@@ -1033,17 +1055,17 @@ var UI = window.CWUI = {
   miniIntro: function (name) {
     if (name === 'airlift') return UI.card('img/scenes/q3.jpg', '미니게임 · 1948 베를린', '하늘길로 보급품 나르기',
       '<p>소련이 베를린으로 가는 <b>육로를 막았어요.</b> 서베를린 사람들에게 필요한 물자는 이제 <b>비행기로만</b> 들어와요.</p>' +
-      '<p><b>← →</b>로 수송기를 움직이고 <b>Space</b>(또는 화면 톡)로 보급품을 떨어뜨려요. 땅 위의 <b>초록 표시</b>가 활주로 안에 있을 때 떨어뜨리면 성공! 8개를 전달하세요.</p>' +
+      TT('<p><b>← →</b>로 수송기를 움직이고 <b>Space</b>(또는 화면 톡)로 보급품을 떨어뜨려요.', '<p>화면을 <b>좌우로 끌어</b> 수송기를 움직이고, 화면을 <b>톡</b> 눌러 보급품을 떨어뜨려요.') + ' 땅 위의 <b>초록 표시</b>가 활주로 안에 있을 때 떨어뜨리면 성공! 8개를 전달하세요.</p>' +
       '<p class="cr">게임용으로 단순하게 만들었어요. 실제로는 수송기가 비행장에 내려앉아 짐을 내렸어요.</p>', '수송 시작 ▶');
     if (name === 'telegram') return UI.card('img/scenes/q5.jpg', '미니게임 · 1962 쿠바', '본부로 보낼 전보 받기',
       '<p>소식이 쏟아지는데, 그중에는 <b>잘못된 소문</b>도 섞여 있어요.</p>' +
-      '<p><b>← →</b> 또는 손가락으로 전보함을 움직여 <b>사실인 낱말만</b> 받으세요. 6개를 모으면 전보 완성!</p>', '전보 받기 시작 ▶');
+      TT('<p><b>← →</b> 또는 마우스로', '<p>화면을 <b>좌우로 끌어</b>') + ' 전보함을 움직여 <b>사실인 낱말만</b> 받으세요. 6개를 모으면 전보 완성!</p>', '전보 받기 시작 ▶');
     if (name === 'photo') return UI.card('img/scenes/beijing.jpg', '미니게임 · 1949 베이징', '선포식 사진 찍기',
       '<p>국공 내전에서 승리한 공산당이 <b>중화 인민 공화국</b>의 수립을 선포하는 날이에요. 기자와 함께 이 순간을 사진으로 남겨요.</p>' +
-      '<p>방향키(또는 마우스·손가락)로 사진기를 움직여 <b>노란 ▼</b>가 가리키는 장면에 맞추고, 틀이 <b>초록</b>이 되면 <b>Space</b>(또는 화면 톡)로 찍어요. 3장을 찍으면 성공!</p>' +
+      TT('<p>방향키(또는 마우스)로 사진기를 움직여 <b>노란 ▼</b>가 가리키는 장면에 맞추고, 틀이 <b>초록</b>이 되면 <b>Space</b>(또는 클릭)로 찍어요. 3장을 찍으면 성공!</p>', '<p>화면을 <b>손가락으로 끌어</b> 사진기를 <b>노란 ▼</b>가 가리키는 장면에 맞추고, 손을 떼고 기다려 틀이 <b>초록</b>이 되면 오른쪽 아래 <b>찰칵</b> 버튼을 눌러요. 3장을 찍으면 성공!</p>') +
       '<p class="cr">게임 그림은 일반적인 모습이에요. 위 사진이 실제 그날의 기록 사진입니다.</p>', '사진기 들기 ▶');
     if (name === 'africa') return UI.card(null, '미니게임 · 1960 아프리카', '독립 소식 기록하기',
-      '<p>1960년, 아프리카에서 독립 소식이 잇따라 들려와요. 지도에 <b>독립 깃발</b>이 오르면 재빨리 <b>눌러서</b> 외교관 기록장에 적어 주세요. (키보드는 Space)</p>' +
+      '<p>1960년, 아프리카에서 독립 소식이 잇따라 들려와요. 지도에 <b>독립 깃발</b>이 오르면 재빨리 <b>눌러서</b> 외교관 기록장에 적어 주세요.' + TT(' (키보드는 Space)', '') + '</p>' +
       '<p>기록을 놓쳐도 독립은 그대로 이루어져요. 외교관은 결과를 바꾸지 않고 <b>기록</b>할 뿐이에요.</p>' +
       '<p class="cr">깃발은 실제 국기가 아니라 독립을 나타내는 표시이고, 위치는 대략적이에요.</p>', '기록 시작 ▶');
     if (name === 'typing') return UI.card('img/scenes/q8.jpg', '미니게임 · 1955 반둥', '회의록 타자 치기',
@@ -1052,7 +1074,7 @@ var UI = window.CWUI = {
     return Promise.resolve();
   },
   startMini: function (name) {
-    MUS.play('mini');
+    MUS.play('mini'); $('joy').classList.add('off'); UI.joy.reset();
     if (name === 'typing') return UI.typing();
     return new Promise(function (done) {
       UI._mini = done; MAP.scene.pause(); MAP.scene.setVisible(false); $('hud').classList.add('hidden');
@@ -1219,6 +1241,19 @@ function post(payload) {
 
 /* ---------------- 버튼 연결 ---------------- */
 function wire() {
+  // 손가락 이동판(지도에서만 보임)
+  var jb = $('joy'), kn = jb.querySelector('i'), jid = null, J = UI.joy = { x: 0, y: 0, reset: function () { J.x = J.y = 0; jid = null; kn.style.transform = ''; } };
+  function jmove(e) {
+    var r = jb.getBoundingClientRect(), R0 = r.width / 2, dx = e.clientX - (r.left + R0), dy = e.clientY - (r.top + R0), d = Math.hypot(dx, dy);
+    if (d > R0) { dx = dx / d * R0; dy = dy / d * R0; d = R0; }
+    kn.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    if (d < R0 * 0.22) { J.x = J.y = 0; } else { J.x = dx / R0; J.y = dy / R0; }
+  }
+  jb.addEventListener('pointerdown', function (e) { e.preventDefault(); jid = e.pointerId; try { jb.setPointerCapture(jid); } catch (er) {} jmove(e); });
+  jb.addEventListener('pointermove', function (e) { if (e.pointerId === jid) jmove(e); });
+  function jend(e) { if (e.pointerId === jid) J.reset(); }
+  jb.addEventListener('pointerup', jend); jb.addEventListener('pointercancel', jend); jb.addEventListener('lostpointercapture', jend);
+  jb.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   ['stClass', 'stNum', 'stName'].forEach(function (id) { var k = { stClass: 'cls', stNum: 'num', stName: 'name' }[id]; $(id).value = S[k] || ''; });
   if (S.startedAt) { $('goBtn').textContent = '출장 계속'; $('resetBtn').classList.remove('hidden'); }
   $('goBtn').onclick = function () {
