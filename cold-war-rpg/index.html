@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>냉전 외교관 · 45분 세계 출장</title>
+<meta name="description" content="중학교 역사① 냉전 체제와 제3 세계(교과서 216~221쪽)를 롤플레잉 게임으로 확인하는 수업용 게임">
+<style>
+@font-face{font-family:Galmuri11;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Galmuri11;font-weight:700;src:url(font/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
+:root{--ink:#1b1626;--paper:#f6ecd2;--paper2:#e9dbb6;--red:#d23c3c;--yel:#ffd34a;--blue:#3d6fd6;--green:#3f9a5a;--night:#141222;--line:#2a2238}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#07060c;color:#f4eedd;font-family:Galmuri11,system-ui,sans-serif;font-size:16px;line-height:1.6;overflow:hidden;word-break:keep-all;-webkit-font-smoothing:none}
+button,input,select,textarea{font:inherit;color:inherit}
+#game{position:fixed;inset:0}
+#game canvas{image-rendering:pixelated}
+.hidden{display:none!important}
+/* 픽셀 테두리 */
+.px{border:4px solid var(--line);box-shadow:0 0 0 4px #f4eedd,0 0 0 8px var(--line),0 10px 0 8px rgba(0,0,0,.35)}
+.pxd{background:var(--night);border:4px solid #f4eedd;box-shadow:0 0 0 4px var(--night),0 8px 0 4px rgba(0,0,0,.4)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;background:var(--yel);color:var(--ink);border:0;box-shadow:inset -4px -4px 0 #c9951c,inset 4px 4px 0 #fff3b8,0 0 0 3px var(--ink);cursor:pointer;font-weight:700;letter-spacing:.02em}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(2px);box-shadow:inset 4px 4px 0 #c9951c,0 0 0 3px var(--ink)}
+.btn:focus-visible{outline:3px dashed var(--red);outline-offset:5px}
+.btn.ghost{background:#efe4c6;box-shadow:inset -4px -4px 0 #c8b88e,inset 4px 4px 0 #fff,0 0 0 3px var(--ink)}
+.btn.red{background:var(--red);color:#fff;box-shadow:inset -4px -4px 0 #8e2020,inset 4px 4px 0 #ff8a8a,0 0 0 3px var(--ink)}
+.btn[disabled]{opacity:.5;cursor:default}
+/* 상단 막대 */
+#hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 8px;z-index:20;pointer-events:none}
+#hud>*{pointer-events:auto}
+.chip{background:rgba(20,18,34,.88);border:3px solid #f4eedd;box-shadow:0 0 0 3px #141222;padding:4px 10px;font-size:14px;white-space:nowrap}
+.chip b{color:var(--yel)}
+#hud .sp{flex:1}
+#hud .ib{min-height:40px;padding:4px 12px;font-size:14px}
+#timer.low b{color:#ff7a7a}
+@media(max-width:640px){#chapLbl{display:none}#hud .chip{font-size:13px;padding:3px 7px}}
+/* 시작 화면 */
+#start{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(7,6,12,.15),rgba(7,6,12,.75));overflow:auto}
+#start>div{display:flex;flex-direction:column;align-items:center;width:min(560px,100%)}
+.title{text-align:center;width:100%;margin-bottom:14px;text-shadow:0 4px 0 #141222,0 0 24px rgba(255,211,74,.35)}
+.title small{display:inline-block;background:var(--red);color:#fff;padding:2px 10px;font-size:13px;box-shadow:0 0 0 3px #141222}
+.title h1{font-size:clamp(40px,9vw,76px);line-height:1.05;margin:10px 0 4px;color:var(--yel);letter-spacing:.04em;font-weight:700}
+.title p{margin:0;font-size:clamp(15px,2.4vw,18px)}
+.card{background:var(--paper);color:var(--ink);padding:18px 20px;width:min(560px,100%)}
+.card h2{margin:0 0 8px;font-size:18px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.row label{font-size:13px;display:grid;gap:4px}
+.inp{width:100%;min-height:44px;padding:8px 10px;background:#fffaf0;color:var(--ink);border:3px solid var(--ink);font-size:16px}
+.inp:focus{outline:3px solid var(--yel);outline-offset:0}
+.note{font-size:13px;color:#5a4e3a;margin:8px 0 0}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:6px 0 12px}
+kbd{display:inline-block;min-width:22px;padding:0 5px;background:#fffaf0;border:2px solid var(--ink);box-shadow:0 2px 0 var(--ink);font:inherit;font-size:12px;text-align:center}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;margin-top:6px}
+.back{position:fixed;left:12px;bottom:12px;z-index:45;color:#f4eedd;font-size:14px;text-decoration:none;background:rgba(20,18,34,.9);padding:6px 12px;box-shadow:0 0 0 3px #f4eedd}
+/* 대화창 */
+#dlg{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(1060px,calc(100% - 24px));min-height:clamp(150px,24vh,210px);z-index:30;padding:20px 30px 26px;cursor:pointer;user-select:none;background:rgba(14,14,24,.94)}
+#dlg canvas{image-rendering:pixelated;width:72px;height:72px;border:3px solid #f4eedd;box-shadow:0 0 0 3px var(--night);background:#333;float:left;margin:4px 16px 4px 0}
+#dlg canvas.hidden{display:none}
+.qwho canvas{image-rendering:pixelated;width:96px;height:96px;border:3px solid #f4eedd;box-shadow:0 0 0 3px var(--night);background:#333}
+#dlgName{display:inline-block;background:var(--yel);color:var(--ink);padding:2px 14px;font-weight:700;font-size:clamp(17px,2.2vw,21px);margin:-38px 0 10px;box-shadow:0 0 0 3px var(--night);position:relative}
+#dlgName.note{background:#efe4c6}
+#dlgName.hero{background:#9cc0ff}
+#dlgText{font-size:clamp(19px,2.6vw,25px);line-height:1.6;min-height:3.2em;margin:0;letter-spacing:.01em}
+#dlgNext{position:absolute;right:20px;bottom:10px;color:var(--yel);font-size:20px;animation:bob .7s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+#dlgLink{display:inline-block;margin-top:8px;color:var(--yel);font-size:17px}
+@media(max-width:560px){#dlg{padding:18px 16px 22px}#dlg canvas{width:52px;height:52px}}
+/* 대화 컷인(큰 초상) */
+#cut{position:fixed;inset:0;z-index:29;pointer-events:none;opacity:0;transition:opacity .25s}
+#cut.on{opacity:1}
+#cut::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,8,16,.15),rgba(8,8,16,.72) 70%)}
+.cutw{position:absolute;bottom:calc(clamp(150px,24vh,210px) + 6px);height:min(calc(100vh - clamp(150px,24vh,210px) - 70px),600px);aspect-ratio:3/4;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),filter .25s,opacity .25s}
+.cutw.l{left:max(8px,calc(50% - 560px))}
+.cutw.r{right:max(8px,calc(50% - 560px))}
+.cutw .band{position:absolute;left:14%;right:14%;top:6%;bottom:-3%;transform:skewX(-9deg);box-shadow:0 0 0 4px #141222,8px 8px 0 rgba(0,0,0,.45);overflow:hidden}
+.cutw.l .band{background:linear-gradient(160deg,#3a5a96,#162443 70%)}
+.cutw.r .band{background:linear-gradient(200deg,#b8863a,#3a2410 72%);transform:skewX(9deg)}
+.cutw .band::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,.32) 1.4px,transparent 1.7px);background-size:7px 7px;-webkit-mask:linear-gradient(180deg,transparent,#000 70%);mask:linear-gradient(180deg,transparent,#000 70%)}
+.cutw .band::before{content:"";position:absolute;left:-20%;right:-20%;top:12%;height:3px;background:rgba(255,255,255,.35);box-shadow:0 10px 0 rgba(255,255,255,.18)}
+.cutw .fig{position:absolute;inset:0}
+.cutw .band img{position:absolute;left:-12%;top:0;width:124%;height:104%;object-fit:cover;object-position:50% 18%;transform:skewX(9deg)}
+.cutw.r .band img{transform:skewX(-9deg)}
+.cutw.l .band img{transform:skewX(9deg) scaleX(-1)}
+.cutw .band.ph::before{display:none}
+.cutw .band.ph::after{background:linear-gradient(180deg,transparent 62%,rgba(8,8,16,.75)),radial-gradient(rgba(0,0,0,.22) 1.2px,transparent 1.5px);background-size:auto,6px 6px;-webkit-mask:none;mask:none}
+.cutw .band.ph{top:2%;bottom:-2%;left:8%;right:8%}
+.cutw .fig svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 0 #141222) drop-shadow(6px 0 0 rgba(0,0,0,.35)) contrast(1.05) saturate(.85)}
+.cutw.r .fig svg{transform:scaleX(-1)}
+.cutw.off{filter:brightness(.42) saturate(.5);transform:translateY(16px) scale(.97)}
+.cutw.in{animation:cutin .42s cubic-bezier(.2,.9,.3,1.15)}
+.cutw.l.in{animation-name:cutinl}
+@keyframes cutin{from{transform:translateX(60%);opacity:0}to{transform:none;opacity:1}}
+@keyframes cutinl{from{transform:translateX(-60%);opacity:0}to{transform:none;opacity:1}}
+.cutw.hidden{display:none}
+@media(max-width:760px){.cutw.l{display:none}.cutw{height:min(62vh,520px)}}
+@media(max-height:520px){.cutw{height:88vh}}
+/* 장면 카드(기록 사진) */
+#scene{position:fixed;inset:0;z-index:36;display:grid;place-items:center;padding:16px;background:rgba(6,6,12,.82);overflow:auto}
+.scbox{position:relative;width:min(980px,100%);background:#efe6cc;color:var(--ink);padding:18px 18px 16px;box-shadow:0 0 0 4px #141222,10px 10px 0 #000;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:center;animation:scin .45s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes scin{from{transform:translateY(30px) rotate(-1.5deg);opacity:0}to{transform:none;opacity:1}}
+.scph{position:relative;background:#111;border:6px solid #fff;box-shadow:0 0 0 3px #141222;overflow:hidden;transform:rotate(-1deg)}
+.scph img{display:block;width:100%;max-height:58vh;object-fit:contain;filter:sepia(.12) contrast(1.05);animation:kb 14s ease-out both}
+@keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
+.scstamp{position:absolute;top:10px;left:10px;background:var(--red);color:#fff;font-size:13px;padding:2px 10px;box-shadow:0 0 0 2px #141222;transform:rotate(-4deg)}
+.sctx small{display:inline-block;font-size:15px;font-weight:700;color:#fff;background:#141222;padding:2px 10px;letter-spacing:.06em}
+.sctx h2{font-size:clamp(24px,3.4vw,36px);line-height:1.2;margin:10px 0 10px}
+.sctx p{font-size:clamp(16px,2vw,19px);line-height:1.65;margin:0 0 10px}
+.sctx .cr{font-size:12px;color:#6b6352;margin:0 0 14px}
+.sctx .tb{font-size:14px;background:#fff7cf;border:2px dashed #9a8a5a;padding:6px 10px;margin:0 0 14px}
+.sctx .btn{width:100%}
+@media(max-width:760px){.scbox{grid-template-columns:1fr}.scph img{max-height:40vh}}
+/* 문제(수첩) */
+#quiz{position:fixed;inset:0;z-index:32;display:grid;place-items:center;padding:56px 12px 12px;background:rgba(7,6,12,.55);overflow:auto}
+.dossier{background:var(--paper);color:var(--ink);width:min(760px,100%);padding:20px 22px 18px;position:relative;background-image:repeating-linear-gradient(0deg,transparent 0 27px,rgba(61,111,214,.13) 27px 28px)}
+.dossier .tab{position:absolute;top:-22px;left:18px;background:var(--red);color:#fff;padding:2px 12px;font-size:14px;box-shadow:0 0 0 3px var(--ink)}
+.qhead{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.qwho canvas{width:64px;height:64px}
+.qtxt{font-weight:700;font-size:17px;margin:2px 0 0}
+.qmeta{font-size:13px;color:#6a5c44}
+.bubble{position:relative;background:#fffaf0;border:3px solid var(--ink);padding:8px 12px;margin:10px 0;font-size:15px}
+.bubble.ok{background:#e4f6e4;border-color:#246b3a}
+.bubble.bad{background:#fde8e4;border-color:#9a2a2a}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 13em;gap:10px;align-items:center;padding:8px 0;border-bottom:2px dashed #cdbd95}
+.sel{min-height:44px;width:100%;padding:6px 8px;background:#fffaf0;border:3px solid var(--ink);font-size:15px;color:var(--ink)}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:2px dashed #cdbd95}
+.bins{display:flex;gap:6px;flex-wrap:wrap}
+.bin{min-height:40px;padding:4px 10px;background:#fffaf0;border:3px solid var(--ink);cursor:pointer;font-size:14px}
+.bin.on0{background:#bcd0ff}.bin.on1{background:#ffc4c4}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chipb{min-height:44px;padding:6px 12px;background:#fffaf0;border:3px solid var(--ink);cursor:pointer;text-align:left;font-size:15px;color:var(--ink)}
+.chipb:hover{background:#fff3c2}
+.seq{list-style:none;margin:8px 0;padding:0;counter-reset:q}
+.seq li{counter-increment:q;display:flex;gap:10px;align-items:center;padding:6px 8px;margin-bottom:6px;background:#fff3c2;border:3px solid var(--ink);cursor:pointer;font-size:15px}
+.seq li::before{content:counter(q);display:inline-grid;place-items:center;width:26px;height:26px;background:var(--ink);color:var(--yel);font-size:13px;flex:none}
+.seq .empty{background:transparent;border-style:dashed;color:#8a7a5a;cursor:default}
+.btext{font-size:17px;line-height:2.4}
+.blank{display:inline-block;width:6.5em;min-height:38px;padding:2px 6px;margin:0 3px;background:#fffaf0;border:0;border-bottom:4px solid var(--red);font-size:17px;text-align:center;color:var(--ink)}
+.blank:focus{outline:3px solid var(--yel)}
+.blank.right{border-bottom-color:var(--green);background:#e4f6e4}
+.qact{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap}
+.tries{font-size:13px;color:#6a5c44}
+.stamp{position:absolute;right:18px;top:16px;border:4px solid var(--red);color:var(--red);padding:2px 10px;font-weight:700;font-size:20px;transform:rotate(-8deg);opacity:0}
+.stamp.show{animation:stamp .35s steps(4) forwards}
+@keyframes stamp{0%{transform:rotate(-8deg) scale(2.2);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:.92}}
+@media(max-width:560px){.mrow{grid-template-columns:minmax(0,1fr)}.srow{grid-template-columns:minmax(0,1fr)}.btext{font-size:16px}.blank{width:5.5em}}
+/* 단서 카드 · 장 배너 */
+#clue{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:36;pointer-events:none}
+.cluecard{background:var(--paper);color:var(--ink);padding:14px 22px;text-align:center;min-width:260px}
+.cluecard small{display:block;color:var(--red);font-size:13px}
+.cluecard b{font-size:20px}
+#clue.go{animation:cluego 2.2s steps(12) forwards}
+@keyframes cluego{0%{opacity:0;transform:translate(-50%,30px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(calc(-50% + 40vw),-30vh) scale(.3)}}
+#banner{position:fixed;inset:0;z-index:38;display:grid;place-items:center;pointer-events:none;background:rgba(7,6,12,.55)}
+#banner div{text-align:center;padding:18px 34px;background:var(--night);border-top:4px solid var(--yel);border-bottom:4px solid var(--yel);width:100%}
+#banner b{display:block;font-size:clamp(30px,6vw,48px);color:var(--yel);text-shadow:0 4px 0 #000}
+#banner span{font-size:18px}
+#banner.go{animation:ban 2.6s steps(14) forwards}
+@keyframes ban{0%{opacity:0}12%{opacity:1}82%{opacity:1}100%{opacity:0}}
+/* 수첩 · 보고서 */
+.sheet{position:fixed;inset:0;z-index:34;display:grid;place-items:center;padding:60px 12px 16px;background:rgba(7,6,12,.65);overflow:auto}
+.cards{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cards span{background:#fff3c2;border:3px solid var(--ink);padding:3px 10px;font-size:14px}
+.cards span.off{background:transparent;border-style:dashed;color:#9a8a6a}
+.qlist{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;font-size:14px}
+textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
+.cnt{font-size:13px;color:#6a5c44;text-align:right}
+.msg{font-size:14px;margin-top:8px;min-height:1.4em}
+.msg.ok{color:#246b3a}.msg.err{color:#9a2a2a}
+.fb{background:#fffaf0;border:3px solid var(--ink);padding:8px 12px;margin-top:8px;font-size:15px}
+.fb .g{display:inline-block;background:var(--ink);color:var(--yel);padding:0 8px;margin-right:8px}
+/* 미니게임 안내 */
+#miniTip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:25;font-size:14px;text-align:center;padding:6px 14px;max-width:calc(100% - 24px)}
+#rotate{display:none}
+@media(orientation:portrait) and (max-width:760px){#rotate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;padding:24px;background:#141222;color:#f4eedd;font-size:18px}#rotate b{display:block;color:#ffd34a;font-size:42px;margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="game" aria-label="냉전 외교관 게임 화면"></div>
+<div id="rotate"><div><b>↻</b>기기를 <b style="display:inline;font-size:inherit">가로</b>로 돌려 주세요.<br>크롬북·태블릿·컴퓨터에서 가장 잘 보여요.</div></div>
+
+<div id="hud" class="hidden">
+ <span class="chip" id="chapLbl">1장 냉전의 시작</span>
+ <span class="chip">퀘스트 <b id="qCount">0</b>/8</span>
+ <span class="chip" id="timer">남은 시간 <b id="tLeft">30:00</b></span>
+ <span class="sp"></span>
+ <button class="btn ghost ib" id="noteBtn" type="button">수첩</button>
+ <button class="btn ghost ib" id="sndBtn" type="button" aria-pressed="true">소리 켬</button>
+ <button class="btn red ib hidden" id="repBtn" type="button">보고서 쓰기</button>
+</div>
+
+<section id="start">
+ <div>
+  <div class="title">
+   <small>중2 역사① · 교과서 216~221쪽</small>
+   <h1>냉전 외교관</h1>
+   <p>45분 동안 세계를 돌며 냉전을 기록하라</p>
+  </div>
+  <div class="card px">
+   <h2>출장 서류</h2>
+   <div class="row">
+    <label>학반 <input class="inp" id="stClass" placeholder="2-3" autocomplete="off" inputmode="text"></label>
+    <label>번호 <input class="inp" id="stNum" placeholder="7" autocomplete="off" inputmode="numeric"></label>
+    <label>이름 <input class="inp" id="stName" placeholder="이름" autocomplete="off"></label>
+   </div>
+   <div class="keys">
+    <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 또는 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span>
+    <span>화면을 누르면 그곳으로 이동</span>
+    <span><kbd>Space</kbd> 대화 넘기기</span>
+   </div>
+   <p class="note">주인공과 현지 사람들은 모두 <b>가상 인물</b>입니다. 외교관은 듣고 기록할 뿐, 역사의 결과는 바꿀 수 없어요. 모든 내용은 교과서와 같습니다.</p>
+   <p class="note" id="startMsg"></p>
+   <div class="actions">
+    <button class="btn ghost hidden" id="resetBtn" type="button">처음부터</button>
+    <button class="btn" id="goBtn" type="button">출장 시작</button>
+   </div>
+  </div>
+ </div>
+</section>
+<a class="back" id="backLink" href="../" aria-label="수업 목록으로">← 수업 목록</a>
+
+<div id="cut"><div class="cutw l hidden" id="cutL"><div class="band"></div><div class="fig"></div></div><div class="cutw r hidden" id="cutR"><div class="band"></div><div class="fig"></div></div></div>
+<div id="scene" class="hidden"><div class="scbox" id="scBox"></div></div>
+<div id="dlg" class="pxd hidden" role="dialog" aria-live="polite">
+ <canvas id="dlgFace" width="32" height="32"></canvas>
+ <div><span id="dlgName">이름</span><p id="dlgText"></p><a id="dlgLink" class="hidden" target="_blank" rel="noopener"></a></div>
+ <span id="dlgNext">▼</span>
+</div>
+
+<div id="quiz" class="hidden"><div class="dossier px" id="quizBox"></div></div>
+<div id="clue" class="hidden"><div class="cluecard px"><small>단서 카드를 얻었다</small><b id="clueTxt"></b></div></div>
+<div id="banner" class="hidden"><div><b id="banT"></b><span id="banS"></span></div></div>
+<div id="miniTip" class="pxd hidden"></div>
+
+<div id="notebook" class="sheet hidden">
+ <div class="card px" style="width:min(620px,100%)">
+  <h2>외교관 수첩</h2>
+  <p class="note" style="margin-top:0">모은 단서 카드</p>
+  <div class="cards" id="nbCards"></div>
+  <p class="note">퀘스트 기록</p>
+  <ul class="qlist" id="nbList"></ul>
+  <div class="actions"><button class="btn" id="nbClose" type="button">닫기</button></div>
+ </div>
+</div>
+
+<div id="report" class="sheet hidden">
+ <div class="card px" style="width:min(720px,100%)">
+  <h2>본부로 보내는 보고서</h2>
+  <p style="margin:0 0 6px;font-weight:700" id="repQ"></p>
+  <p class="note" style="margin-top:0" id="repTip"></p>
+  <div class="cards" id="repCards"></div>
+  <textarea class="inp" id="repText" placeholder="국장님께, 제가 세계를 돌며 본 것은…"></textarea>
+  <div class="cnt"><span id="repCnt">0</span>자 (30자 이상)</div>
+  <div class="actions">
+   <button class="btn ghost" id="repBack" type="button">지도로 돌아가기</button>
+   <button class="btn ghost" id="fbBtn" type="button">선생님 피드백 보기</button>
+   <button class="btn red" id="sendBtn" type="button">보고서 보내기</button>
+  </div>
+  <p class="msg" id="sendMsg"></p>
+  <div class="fb hidden" id="fbBox"></div>
+ </div>
+</div>
+
+<script src="lib/phaser.min.js"></script>
+<script src="land.js?v=2"></script>
+<script src="data.js?v=3"></script>
+<script src="portrait.js?v=2"></script>
+<script src="game.js?v=3"></script>
+</body>
+</html>
