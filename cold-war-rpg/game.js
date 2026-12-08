@@ -6,20 +6,24 @@ var D = window.CW;
 var $ = function (id) { return document.getElementById(id); };
 var VW = 480, VH = 270;
 var RW0 = 176, RW1 = 436;               // 비행장 활주로 범위                 // 화면 해상도(픽셀아트 기준)
-var K = 4, LON0 = -108, LAT0 = 64;      // 1도 = 4픽셀
-var MW = 1032, MH = 408;                // 세계 지도 크기
+var K = 4, LON0 = -180, LAT0 = 64;      // 1도 = 4픽셀
+var MW = 1440, MH = 408;                // 세계 지도 크기(경도 360도 전체 → 왼쪽 끝과 오른쪽 끝이 이어진다)
+function wrapX(x) { return ((x % MW) + MW) % MW; }
+function nearX(x, ref) { return x + MW * Math.round((ref - x) / MW); }   // ref에 가장 가까운 x의 복사본
 function P(lon, lat) { return { x: (lon - LON0) * K, y: (LAT0 - lat) * K }; }
-var SAVE_KEY = 'cw-rpg-v1';
+var SAVE_KEY = 'cw-rpg-v2';
 var SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbyfpqz_5eEpNHCmJyu6QdyYyYAaOfNnMo9S0Yd94ZBvp32PFutglQ2HU2_71Z4shqvmHw/exec';
-var PLAY_SEC = 30 * 60;
-var NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+var PLAY_SEC = 35 * 60;
+var NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+var NQ = D.quests.length;
 
 /* ---------------- 작은 도구 ---------------- */
 function rnd(seed) { var s = seed % 2147483647; if (s <= 0) s += 2147483646; return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; }; }
 function hash(x, y) { var h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
 function vnoise(x, y, s) {
   var gx = Math.floor(x / s), gy = Math.floor(y / s), fx = x / s - gx, fy = y / s - gy;
-  var a = hash(gx, gy), b = hash(gx + 1, gy), c = hash(gx, gy + 1), d = hash(gx + 1, gy + 1);
+  var per = MW % s === 0 ? MW / s : 0, g0 = per ? ((gx % per) + per) % per : gx, g1 = per ? (g0 + 1) % per : gx + 1;   // 지도 이음매에서 무늬가 끊기지 않게
+  var a = hash(g0, gy), b = hash(g1, gy), c = hash(g0, gy + 1), d = hash(g1, gy + 1);
   fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
@@ -63,6 +67,89 @@ var SFX = {
   stamp: function () { tone(70, 0.12, 'square', 0.08); },
   fanfare: function () { [523, 523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.16, 'square', 0.045, i * 0.12); }); }
 };
+
+/* ---------------- 배경 음악(16비트 풍, 직접 작곡·합성 — 음원 파일 없음) ----------------
+   사각파 멜로디 + 삼각파 베이스 + 얇은 펄스 아르페지오 + 잡음 드럼, 메아리(SNES 느낌의 에코)를 얹는다. */
+var MUS = (function () {
+  var on = true, cur = null, timer = null, nextT = 0, step = 0, out = null, pulse = null, nb = null, ev = null;
+  var CH = { C: [0, 'M'], Dm: [2, 'm'], E: [4, 'M'], F: [5, 'M'], Gm: [7, 'm'], G: [7, 'M'], A: [9, 'M'], Am: [9, 'm'], Bb: [10, 'M'] };
+  var SONGS = {
+    // 1·2장: 긴장된 첩보 분위기(라단조)
+    map1: { bpm: 96, lead: 0.05, drum: 1, swing: 0, chords: 'Dm Dm Bb C Dm Dm Gm A Bb C Am Dm Gm C F A',
+      mel: 'D5:6 A4:2 D5:4 E5:4 | F5:6 E5:2 D5:4 C5:4 | D5:6 C5:2 Bb4:8 | C5:4 E5:4 G5:4 E5:4 | D5:6 A4:2 D5:4 F5:4 | A5:8 G5:4 F5:4 | G5:6 F5:2 E5:4 D5:4 | C#5:8 E5:4 A4:4 | F5:4 D5:4 Bb4:4 D5:4 | E5:4 C5:4 G4:4 C5:4 | E5:6 D5:2 C5:4 E5:4 | D5:12 .:4 | Bb5:4 A5:4 G5:4 D5:4 | E5:4 G5:4 E5:4 C5:4 | F5:6 E5:2 F5:4 A5:4 | E5:8 C#5:4 .:4' },
+    // 3장: 새로 독립한 나라들, 희망(바장조)
+    map3: { bpm: 104, lead: 0.05, drum: 1, chords: 'F C Dm Bb F C Bb C Am Dm Bb F Gm C F F',
+      mel: 'A4:4 C5:4 F5:6 E5:2 | E5:4 D5:4 C5:8 | D5:4 F5:4 A5:6 G5:2 | F5:12 .:4 | A5:4 G5:4 F5:4 C5:4 | E5:6 F5:2 G5:8 | F5:4 D5:4 Bb4:4 D5:4 | C5:12 .:4 | E5:4 A5:4 G5:4 E5:4 | F5:6 E5:2 D5:8 | D5:4 F5:4 Bb5:4 A5:4 | A5:8 F5:4 C5:4 | Bb4:4 D5:4 G5:6 F5:2 | E5:4 G5:4 C5:4 E5:4 | F5:16 | .:16' },
+    // 미니게임: 빠르고 힘차게
+    mini: { bpm: 144, lead: 0.045, drum: 2, chords: 'Am Am F G Am Am F E',
+      mel: 'A4:2 A4:2 C5:2 E5:2 A5:4 G5:4 | E5:2 D5:2 C5:2 D5:2 E5:8 | F5:2 F5:2 E5:2 D5:2 C5:4 A4:4 | B4:4 D5:4 G5:4 F5:4 | E5:2 E5:2 A5:2 E5:2 C6:4 B5:4 | A5:4 E5:4 C5:4 A4:4 | F5:4 A5:4 G5:4 F5:4 | E5:4 G#5:4 B5:4 .:4' },
+    // 보고서: 차분하게
+    report: { bpm: 76, lead: 0.035, drum: 0, soft: 1, chords: 'C G Am F C G F G',
+      mel: 'E5:8 G5:8 | D5:8 B4:8 | C5:8 E5:8 | A5:12 G5:4 | E5:8 C5:8 | D5:8 G5:8 | F5:8 A5:4 G5:4 | D5:16' }
+  };
+  function midi(n) { var m = /^([A-G])(#|b)?(\d)$/.exec(n); var b = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); return 12 * (+m[3] + 1) + b; }
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function parse(sg) {
+    if (sg._ev) return sg; var evs = [], pos = 0;
+    sg.mel.replace(/\|/g, ' ').trim().split(/\s+/).forEach(function (tok) { var a = tok.split(':'), len = +a[1]; if (a[0] !== '.') evs.push({ s: pos, n: midi(a[0]), l: len }); pos += len; });
+    sg._ev = evs; sg._len = pos; sg._ch = sg.chords.split(' '); return sg;
+  }
+  function bus() {
+    var a = audio(); if (!a) return null; if (out) return out;
+    out = a.createGain(); out.gain.value = on ? 0.55 : 0;
+    var dl = a.createDelay(1), fb = a.createGain(), lp = a.createBiquadFilter();
+    dl.delayTime.value = 0.21; fb.gain.value = 0.3; lp.type = 'lowpass'; lp.frequency.value = 2400;
+    out.connect(a.destination); out.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(a.destination);
+    var re = new Float32Array(32), im = new Float32Array(32); for (var k = 1; k < 32; k++) re[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * 0.125);   // 12.5% 펄스
+    pulse = a.createPeriodicWave(re, im);
+    nb = a.createBuffer(1, a.sampleRate * 0.4, a.sampleRate); var ch = nb.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    return out;
+  }
+  function note(type, f, t, dur, vol, vib) {
+    var a = audio(), o = a.createOscillator(), g = a.createGain();
+    if (type === 'pulse') o.setPeriodicWave(pulse); else o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (vib && dur > 0.25) { var l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 5.5; lg.gain.value = f * 0.006; l.connect(lg); lg.connect(o.frequency); l.start(t + 0.18); l.stop(t + dur + 0.05); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.setValueAtTime(vol * 0.8, t + Math.min(0.08, dur * 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.03);
+  }
+  function hit(t, kind) {
+    var a = audio();
+    if (kind === 'k') { var o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12); g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.18); return; }
+    var s = a.createBufferSource(), f = a.createBiquadFilter(), g2 = a.createGain(); s.buffer = nb;
+    f.type = kind === 's' ? 'bandpass' : 'highpass'; f.frequency.value = kind === 's' ? 1800 : 7000;
+    var d = kind === 's' ? 0.14 : 0.035, v = kind === 's' ? 0.12 : 0.04;
+    g2.gain.setValueAtTime(v, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g2); g2.connect(out); s.start(t); s.stop(t + d + 0.02);
+  }
+  function sched() {
+    var a = audio(); if (!a || !cur) return;
+    if (nextT < a.currentTime - 0.25) nextT = a.currentTime + 0.05;   // 탭이 쉬었다 돌아오면 밀린 음을 한꺼번에 내지 않는다
+    var sg = cur, sd = 60 / sg.bpm / 4;
+    while (nextT < a.currentTime + 0.12) {
+      var s = step % sg._len, bar = Math.floor(s / 16), b = s % 16, chd = CH[sg._ch[bar % sg._ch.length]], root = chd[0], tri = chd[1] === 'm' ? [0, 3, 7] : [0, 4, 7];
+      sg._ev.forEach(function (e) { if (e.s === s) note('square', hz(e.n), nextT, e.l * sd * 0.92, sg.lead, true); });
+      if (b % 2 === 0) { var pat = sg.soft ? [0, 7, 12, 7] : [0, 0, 12, 0, 7, 0, 12, 0], iv = pat[(b / 2) % pat.length]; if (!sg.soft || b % 4 === 0) note('triangle', hz(36 + root + iv), nextT, sd * (sg.soft ? 3.6 : 1.7), 0.16); }
+      if (!sg.soft || b % 2 === 0) note('pulse', hz(60 + root + tri[(b >> (sg.soft ? 1 : 0)) % 3] + (b % 8 > 3 ? 12 : 0)), nextT, sd * 0.85, sg.soft ? 0.03 : 0.022);
+      if (sg.drum) {
+        if (b === 0 || b === 8 || (sg.drum > 1 && b === 10)) hit(nextT, 'k');
+        if (b === 4 || b === 12) hit(nextT, 's');
+        if (b % 2 === 0 || (sg.drum > 1)) hit(nextT, 'h');
+      }
+      nextT += sd; step++;
+    }
+  }
+  return {
+    play: function (name) {
+      var a = audio(); if (!a || !bus()) return;
+      var sg = SONGS[name]; if (!sg || cur === sg) return; parse(sg);
+      cur = sg; step = 0; nextT = a.currentTime + 0.15;
+      if (!timer) timer = setInterval(sched, 25);
+    },
+    toggle: function () { on = !on; if (out) { var a = audio(); out.gain.cancelScheduledValues(a.currentTime); out.gain.setTargetAtTime(on ? 0.55 : 0, a.currentTime, 0.08); } return on; },
+    chapter: function () { var ch = D.quests[Math.min(S.idx, NQ - 1)].ch; MUS.play(ch >= 3 ? 'map3' : 'map1'); },
+    isOn: function () { return on; }
+  };
+})();
 
 /* ---------------- 픽셀 그림: 외교관 · 배 · 초상 ---------------- */
 var SKIN = ['#f1c8a0', '#f1c8a0', '#e6b088', '#d9a273', '#b27a4e', '#6e4529'];
@@ -224,7 +311,7 @@ function buildWorld() {
   ctx.putImageData(im, 0, 0);
   // 장식: 나무·모래 언덕·산
   var rr = rnd(1947);
-  for (var t2 = 0; t2 < 2600; t2++) {
+  for (var t2 = 0; t2 < 3600; t2++) {
     var tx = (rr() * MW) | 0, ty = (rr() * MH) | 0, ii = ty * MW + tx; if (!land[ii] || inl[ii] < 3) continue;
     var bm = biome(tx / K + LON0, LAT0 - ty / K);
     if (bm === 'boreal' || bm === 'jungle' || (bm === 'grass' && rr() < 0.45)) {
@@ -262,7 +349,7 @@ class MapScene extends Phaser.Scene {
     MAP = this; var self = this, webgl = this.game.renderer.type === Phaser.WEBGL;
     var W = buildWorld(); this.land = W.land;
     this.textures.addCanvas('world', W.canvas);
-    this.add.image(0, 0, 'world').setOrigin(0).setDepth(0);
+    [-MW, 0, MW].forEach(function (ox) { self.add.image(ox, 0, 'world').setOrigin(0).setDepth(0); });   // 양옆 복사본으로 지도가 이어져 보인다
     // 텍스처
     var tex = this.textures.addCanvas('dip', (function () { var c = mk(14 * 9, 18), x = c.getContext('2d'); ['d', 'u', 's'].forEach(function (dr, i) { for (var f = 0; f < 3; f++) x.drawImage(dipFrame(dr, f), (i * 3 + f) * 14, 0); }); return c; })());
     ['d', 'u', 's'].forEach(function (dr, i) { for (var f = 0; f < 3; f++) tex.add(dr + f, 0, (i * 3 + f) * 14, 0, 14, 18); });
@@ -281,9 +368,8 @@ class MapScene extends Phaser.Scene {
     var r = rnd(7); this.clouds = [];
     for (var k = 0; k < 9; k++) {
       var key = 'cloud' + (k % 3), cx = r() * MW, cy = 20 + r() * (MH - 60), sc = 1 + r() * 0.8;
-      var sh = this.add.image(cx + 14, cy + 22, key).setScale(sc).setTint(0x0a1830).setAlpha(0.16).setDepth(4);
-      var cl = this.add.image(cx, cy, key).setScale(sc).setAlpha(0.72).setDepth(30);
-      this.clouds.push({ sh: sh, cl: cl, v: 4 + r() * 5 });
+      var cps = [-MW, 0, MW].map(function (ox) { return { ox: ox, sh: self.add.image(cx + ox + 14, cy + 22, key).setScale(sc).setTint(0x0a1830).setAlpha(0.16).setDepth(4), cl: self.add.image(cx + ox, cy, key).setScale(sc).setAlpha(0.72).setDepth(30) }; });
+      this.clouds.push({ x: cx, cps: cps, v: 4 + r() * 5 });
     }
     // 철의 장막(2번 퀘스트 뒤에 나타남)
     this.curtain = this.add.graphics().setDepth(32).setAlpha(0);
@@ -297,11 +383,14 @@ class MapScene extends Phaser.Scene {
     // 도시
     this.cities = D.quests.map(function (q, i) {
       var p = P(q.lon, q.lat);
-      var ring = self.add.circle(p.x, p.y, 6).setStrokeStyle(1, 0xffd34a, 1).setDepth(7).setAlpha(0);
-      var icon = self.add.image(p.x, p.y, 'lock').setDepth(8);
-      var L = { 1: [-6, -6, 1, 1], 2: [6, -6, 0, 1], 3: [5, 7, 0, 0] }[q.id] || [0, -9, 0.5, 1];
-      var lbl = self.add.text(p.x + L[0], p.y + L[1], NUMS[i] + ' ' + q.city, { fontFamily: 'Galmuri11', fontSize: '11px', color: '#c9c9d6', stroke: '#141222', strokeThickness: 3 }).setOrigin(L[2], L[3]).setDepth(31);
-      return { q: q, x: p.x, y: p.y, ring: ring, icon: icon, lbl: lbl, glow: null };
+      var L = { '서유럽': [-6, -6, 1, 1], '동유럽': [6, -6, 0, 1], '베를린': [5, 7, 0, 0], '베이징': [-6, -6, 1, 1], '서울': [6, -6, 0, 1] }[q.city] || [0, -9, 0.5, 1];
+      var rings = [], icons = [], lbls = [];
+      [-MW, 0, MW].forEach(function (ox) {   // 지도 복사본마다 같은 표시를 둔다
+        rings.push(self.add.circle(p.x + ox, p.y, 6).setStrokeStyle(1, 0xffd34a, 1).setDepth(7).setAlpha(0));
+        icons.push(self.add.image(p.x + ox, p.y, 'lock').setDepth(8));
+        lbls.push(self.add.text(p.x + ox + L[0], p.y + L[1], NUMS[i] + ' ' + q.city, { fontFamily: 'Galmuri11', fontSize: '11px', color: '#c9c9d6', stroke: '#141222', strokeThickness: 3 }).setOrigin(L[2], L[3]).setDepth(31));
+      });
+      return { q: q, x: p.x, y: p.y, rings: rings, icons: icons, lbls: lbls, glows: [] };
     });
     // 플레이어
     var st = P(-32, 38);
@@ -309,7 +398,7 @@ class MapScene extends Phaser.Scene {
     this.player = this.add.sprite(st.x, st.y, 'dip', 'd0').setDepth(10);
     if (S.px) { this.player.setPosition(S.px, S.py); }
     this.dir = 'd'; this.target = null; this.lastStep = 0; this.lastFx = 0; this.onWater = null;
-    var cam = this.cameras.main; cam.setBounds(0, 0, MW, MH); cam.setRoundPixels(true); cam.startFollow(this.player, true, 0.12, 0.12);
+    var cam = this.cameras.main; cam.setBounds(-MW, 0, MW * 3, MH); cam.setRoundPixels(true); cam.startFollow(this.player, true, 0.12, 0.12);
     if (webgl) cam.postFX.addVignette(0.5, 0.5, 0.92, 0.32);
     this.light = this.add.rectangle(0, 0, VW, VH, 0xcfe0ff).setOrigin(0).setScrollFactor(0).setDepth(50).setBlendMode(Phaser.BlendModes.MULTIPLY);
     // 화면 밖 목표 안내 화살표
@@ -323,7 +412,7 @@ class MapScene extends Phaser.Scene {
     this.input.on('pointerdown', function (p) { if (UI.busy || !UI.playing) return; self.target = { x: p.worldX, y: p.worldY }; });
     this.frozen = true;
     this.refresh(false);
-    this.setChapter(D.quests[Math.min(S.idx, 7)].ch, false);
+    this.setChapter(D.quests[Math.min(S.idx, NQ - 1)].ch, false);
     if (S.res[2]) { this.curtain.setAlpha(1); this.curtainLbl.setAlpha(1); }
     UI.mapReady();
   }
@@ -331,33 +420,34 @@ class MapScene extends Phaser.Scene {
     var cam = this.cameras.main, v = cam.worldView;
     for (var tries = 0; tries < 4; tries++) {
       var x = (v.x + Math.random() * v.width) | 0, y = (v.y + Math.random() * v.height) | 0;
-      if (x < 0 || y < 0 || x >= MW || y >= MH || this.land[y * MW + x]) continue;
+      if (y < 0 || y >= MH || this.land[y * MW + wrapX(x)]) continue;
       var s = this.add.image(x, y, 'spark').setDepth(3).setAlpha(0).setScale(0.6);
       this.tweens.add({ targets: s, alpha: { from: 0, to: 0.85 }, scale: 1, duration: 260, yoyo: true, ease: 'Stepped', easeParams: [3], onComplete: function () { s.destroy(); } });
       return;
     }
   }
-  isLand(x, y) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= MW || y >= MH) return false; return !!this.land[y * MW + x]; }
+  isLand(x, y) { x = wrapX(x | 0); y |= 0; if (y < 0 || y >= MH) return false; return !!this.land[y * MW + x]; }
   refresh(focus) {
     var self = this, webgl = this.game.renderer.type === Phaser.WEBGL;
     this.cities.forEach(function (c, i) {
       var st = S.res[c.q.id] ? 'done' : i === S.idx ? 'active' : 'lock';
       if (c.state === st) return; c.state = st;
-      c.icon.setTexture(st === 'done' ? 'done' : st === 'active' ? 'beacon' : 'lock');
-      c.lbl.setColor(st === 'lock' ? '#9a9aae' : st === 'done' ? '#c8f0d0' : '#ffd34a').setFontStyle(st === 'active' ? 'bold' : '');
-      self.tweens.killTweensOf([c.icon, c.ring]);
-      c.icon.setScale(1).setY(c.y); c.ring.setAlpha(0);
-      if (c.glow) { c.icon.postFX.remove(c.glow); c.glow = null; }
+      c.icons.forEach(function (ic) { ic.setTexture(st === 'done' ? 'done' : st === 'active' ? 'beacon' : 'lock'); });
+      c.lbls.forEach(function (lb) { lb.setColor(st === 'lock' ? '#9a9aae' : st === 'done' ? '#c8f0d0' : '#ffd34a').setFontStyle(st === 'active' ? 'bold' : ''); });
+      self.tweens.killTweensOf(c.icons.concat(c.rings));
+      c.icons.forEach(function (ic) { ic.setScale(1).setY(c.y); }); c.rings.forEach(function (rg) { rg.setAlpha(0); });
+      c.glows.forEach(function (g, k) { c.icons[k].postFX.remove(g); }); c.glows = [];
       if (st === 'active') {
-        if (webgl) c.glow = c.icon.postFX.addGlow(0xffd34a, 4, 0, false, 0.1, 10);
-        self.tweens.add({ targets: c.icon, y: c.y - 2, duration: 500, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [2] });
-        self.tweens.add({ targets: c.ring, scale: { from: 0.6, to: 2.6 }, alpha: { from: 0.9, to: 0 }, duration: 1300, repeat: -1 });
+        if (webgl) c.glows = c.icons.map(function (ic) { return ic.postFX.addGlow(0xffd34a, 4, 0, false, 0.1, 10); });
+        self.tweens.add({ targets: c.icons, y: c.y - 2, duration: 500, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [2] });
+        self.tweens.add({ targets: c.rings, scale: { from: 0.6, to: 2.6 }, alpha: { from: 0.9, to: 0 }, duration: 1300, repeat: -1 });
       }
     });
-    if (focus && S.idx < 8) this.focusCity(S.idx);
+    if (focus && S.idx < NQ) this.focusCity(S.idx);
   }
   focusCity(i) {
-    var c = this.cities[i], cam = this.cameras.main, self = this;
+    var c0 = this.cities[i], cam = this.cameras.main, self = this;
+    var c = { x: nearX(c0.x, this.player.x), y: c0.y };   // 더 가까운 쪽(지도 복사본)으로 카메라를 돌린다
     this.frozen = true; cam.stopFollow();
     cam.pan(c.x, c.y, 1200, 'Sine.easeInOut');
     this.time.delayedCall(1250, function () {
@@ -378,7 +468,7 @@ class MapScene extends Phaser.Scene {
   }
   update(time, dt) {
     var self = this, s = dt / 1000;
-    this.clouds.forEach(function (c) { c.cl.x += c.v * s; c.sh.x += c.v * s; if (c.cl.x > MW + 60) { c.cl.x -= MW + 120; c.sh.x -= MW + 120; } });
+    this.clouds.forEach(function (c) { c.x = wrapX(c.x + c.v * s); c.cps.forEach(function (k) { k.cl.x = c.x + k.ox; k.sh.x = c.x + k.ox + 14; }); });
     var pl = this.player, vx = 0, vy = 0, k = this.keys, moving = false;
     if (!this.frozen && UI.playing && !UI.busy) {
       if (k.LEFT.isDown || k.A.isDown) vx = -1; else if (k.RIGHT.isDown || k.D.isDown) vx = 1;
@@ -387,7 +477,10 @@ class MapScene extends Phaser.Scene {
       else if (this.target) { var dx = this.target.x - pl.x, dy = this.target.y - pl.y, dd = Math.hypot(dx, dy); if (dd < 2) this.target = null; else { vx = dx / dd; vy = dy / dd; } }
       if (vx || vy) {
         var len = Math.hypot(vx, vy), sp = 96 * s; moving = true;
-        pl.x = Phaser.Math.Clamp(pl.x + vx / len * sp, 6, MW - 6); pl.y = Phaser.Math.Clamp(pl.y + vy / len * sp, 10, MH - 8);
+        pl.x += vx / len * sp; pl.y = Phaser.Math.Clamp(pl.y + vy / len * sp, 10, MH - 8);
+        if (pl.x < 0 || pl.x >= MW) {   // 지도 끝을 넘으면 반대쪽으로 이어진다(카메라도 같이 옮겨서 끊김 없이)
+          var sh = pl.x < 0 ? MW : -MW; pl.x += sh; this.cameras.main.scrollX += sh; if (this.target) this.target.x += sh;
+        }
         this.dir = Math.abs(vx) > Math.abs(vy) ? 's' : vy < 0 ? 'u' : 'd';
       }
     }
@@ -403,8 +496,8 @@ class MapScene extends Phaser.Scene {
       this.tweens.add({ targets: fx, alpha: 0, scale: water ? 2.4 : 1.6, y: fx.y + (water ? 2 : -3), duration: water ? 700 : 380, onComplete: function () { fx.destroy(); } });
       if (!water && time - this.lastStep > 260) { this.lastStep = time; SFX.step(); }
     }
-    if (UI.playing && !UI.busy && !this.frozen && S.idx < 8) {
-      var c = this.cities[S.idx];
+    if (UI.playing && !UI.busy && !this.frozen && S.idx < NQ) {
+      var c0 = this.cities[S.idx], c = { q: c0.q, x: nearX(c0.x, pl.x), y: c0.y };
       if (Math.hypot(c.x - pl.x, c.y - pl.y) < 9) { this.target = null; pl.stop(); S.px = pl.x; S.py = pl.y; save(); UI.arrive(S.idx); }
       var v = this.cameras.main.worldView;
       if (!v.contains(c.x, c.y)) {
@@ -634,6 +727,217 @@ class Telegram extends Phaser.Scene {
   }
 }
 
+/* ---------------- 미니게임 ③ 베이징 사진 기자(1949) ---------------- */
+// 성루·사람·광장은 특정 인물을 그리지 않은 일반적인 픽셀 그림이다. 찍은 뒤 교과서 사진과 같은 순간임을 알려 준다.
+class Photo extends Phaser.Scene {
+  constructor() { super('photo'); }
+  create() {
+    var self = this, webgl = this.game.renderer.type === Phaser.WEBGL;
+    this.limit = 75; this.t = 0; this.over = false; this.k = 0; this.focus = 0; this.miss = 0; this.shots = [];
+    var bg = mk(VW, VH), x = bg.getContext('2d'), rr = rnd(1001);
+    // 가을 하늘
+    var sk = ['#8fa6c0', '#9fb3c8', '#aebfd0', '#bccad6', '#c9d4dc'];
+    for (var y = 0; y < 124; y++) { var i = Math.min(4, (y / 25) | 0), f = (y % 25) / 25; for (var xx = 0; xx < VW; xx++) R(x, (f > 0.7 && (xx + y) % 2) ? sk[Math.min(4, i + 1)] : sk[i], xx, y); }
+    for (var cl = 0; cl < 5; cl++) { var cx = (rr() * VW) | 0, cy = 8 + (rr() * 30) | 0; R(x, '#e4e9ee', cx, cy, 30 + (rr() * 30) | 0, 3); R(x, '#d6dde4', cx + 6, cy + 3, 22, 2); }
+    // 성벽과 문(뒤쪽 돌바닥·나무)
+    R(x, '#8c8474', 0, 118, VW, 94); for (var sy2 = 120; sy2 < 212; sy2 += 6) R(x, '#968e7e', 0, sy2, VW, 1);
+    [6, 14, 458, 468].forEach(function (tx2) { R(x, '#3a5a3a', tx2 - 6, 96, 14, 24); R(x, '#2e4a30', tx2 - 4, 104, 10, 16); R(x, '#4a3a2a', tx2, 118, 2, 10); });
+    R(x, '#a8322c', 26, 118, 428, 94); for (var by = 122; by < 210; by += 7) R(x, '#b33a33', 26, by, 428, 1);
+    R(x, '#8a2722', 26, 200, 428, 12);
+    [[96, 20], [168, 24], [240, 32], [312, 24], [384, 20]].forEach(function (d) { R(x, '#2a1410', d[0] - d[1] / 2, 164, d[1], 48); R(x, '#2a1410', d[0] - d[1] / 2 + 3, 159, d[1] - 6, 5); R(x, '#4a2a1a', d[0] - d[1] / 2, 164, 2, 48); });
+    // 성루 난간
+    R(x, '#ece4d4', 20, 110, 440, 9); for (var px = 20; px < 460; px += 8) R(x, '#c8bca8', px, 110, 2, 9); R(x, '#a89c88', 20, 118, 440, 1);
+    // 위층 건물
+    R(x, '#b2352e', 76, 70, 328, 40); for (var pl = 80; pl < 404; pl += 27) { R(x, '#7a201c', pl, 70, 4, 40); R(x, '#5a3a20', pl + 8, 78, 13, 26); for (var ly = 80; ly < 104; ly += 4) R(x, '#8a6a3a', pl + 9, ly, 11, 1); }
+    R(x, '#3a6a5a', 76, 70, 328, 4);
+    R(x, '#e2b443', 66, 58, 348, 11); for (var tx = 66; tx < 414; tx += 4) R(x, '#c89428', tx, 58, 1, 11); R(x, '#a8781c', 52, 68, 376, 4); R(x, '#e2b443', 50, 63, 14, 5); R(x, '#e2b443', 416, 63, 14, 5);
+    R(x, '#b2352e', 118, 40, 244, 18); for (var pu = 122; pu < 362; pu += 30) R(x, '#7a201c', pu, 40, 3, 18); R(x, '#3a6a5a', 118, 40, 244, 3);
+    R(x, '#e2b443', 104, 27, 272, 13); for (var tu = 104; tu < 376; tu += 4) R(x, '#c89428', tu, 27, 1, 13); R(x, '#a8781c', 94, 38, 292, 4); R(x, '#e2b443', 92, 33, 12, 5); R(x, '#e2b443', 376, 33, 12, 5);
+    R(x, '#a8781c', 128, 22, 224, 5); R(x, '#a8781c', 124, 15, 6, 10); R(x, '#a8781c', 350, 15, 6, 10);
+    // 등롱
+    [150, 330].forEach(function (lx) { R(x, '#5a3a1a', lx, 74, 1, 18); R(x, '#e03a2a', lx - 6, 92, 13, 14); R(x, '#ff6a4a', lx - 4, 94, 3, 10); R(x, '#ffd34a', lx - 6, 92, 13, 2); R(x, '#ffd34a', lx - 6, 104, 13, 2); R(x, '#ffd34a', lx, 106, 1, 4); });
+    // 성루 위 사람들(작은 실루엣) · 가운데 마이크 앞에서 원고를 읽는 사람
+    for (var pp = 198; pp <= 292; pp += 9) { if (Math.abs(pp - 243) < 5) continue; R(x, '#3a3a40', pp - 3, 103, 7, 8); R(x, '#d8a070', pp - 2, 98, 5, 5); R(x, '#1a1a1a', pp - 2, 97, 5, 2); }
+    R(x, '#4a4a50', 241, 101, 8, 10); R(x, '#d8a070', 243, 95, 5, 6); R(x, '#1a1a1a', 243, 94, 5, 2); R(x, '#f4eedd', 239, 103, 3, 4);
+    R(x, '#2a2a2a', 252, 96, 1, 14); R(x, '#9a9aa0', 250, 93, 5, 4); R(x, '#2a2a2a', 256, 98, 1, 12); R(x, '#9a9aa0', 255, 95, 4, 3);
+    // 광장과 사람들
+    R(x, '#c8bca8', 0, 212, VW, 58); for (var gy = 214; gy < VH; gy += 5) R(x, '#bcb09c', 0, gy, VW, 1);
+    var body = ['#3a4a6a', '#4a4a52', '#5a4a3a', '#3a5a4a', '#6a5a4a'];
+    for (var ry = 222; ry < VH + 4; ry += 6) for (var rx = (ry % 12 ? 2 : 5); rx < VW; rx += 6) { var jx = rx + ((rr() * 3) | 0); R(x, body[(rr() * 5) | 0], jx - 2, ry, 5, 6); R(x, rr() < 0.5 ? '#1a1a1a' : '#2a2420', jx - 1, ry - 3, 3, 3); }
+    for (var fl = 0; fl < 26; fl++) { var fx = (rr() * (VW - 10)) | 0, fy = 222 + (rr() * 40) | 0; R(x, '#5a3a1a', fx, fy - 15, 1, 15); R(x, '#d23c3c', fx + 1, fy - 15, 7, 5); R(x, '#a82a2a', fx + 1, fy - 11, 7, 1); }
+    this.bgc = bg;
+    if (this.textures.exists('pkBg')) this.textures.remove('pkBg');
+    this.textures.addCanvas('pkBg', bg); this.add.image(0, 0, 'pkBg').setOrigin(0);
+    txt(this, VW / 2, 6, '1949 베이징 · 역사의 순간을 찍어라', 11, '#f4eedd').setOrigin(0.5, 0).setDepth(50);
+    this.T = [
+      { t: '성루 위의 건물', x: 240, y: 60, r: 26 },
+      { t: '마이크 앞에서 원고를 읽는 사람', x: 245, y: 101, r: 12 },
+      { t: '광장에 모인 사람들', x: 240, y: 238, r: 34 }
+    ];
+    this.FW = 112; this.FH = 74;
+    this.vf = { x: 240, y: 160 }; this.prev = { x: 240, y: 160 };
+    this.g = this.add.graphics().setDepth(40);
+    this.mark = txt(this, 0, 0, '▼', 13, '#ffd34a').setOrigin(0.5, 1).setDepth(41);
+    this.tweens.add({ targets: this.mark, alpha: 0.25, duration: 380, yoyo: true, repeat: -1, ease: 'Stepped' });
+    this.hud = txt(this, 10, 22, '', 12, '#ffd34a').setDepth(50);
+    this.bar = this.add.rectangle(10, 40, 140, 5, 0xffd34a).setOrigin(0).setDepth(50);
+    this.msg = txt(this, VW / 2, 150, '', 13, '#ff9a8a').setOrigin(0.5).setDepth(60).setAlpha(0);
+    this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,SPACE', false);
+    this.ptr = null; this.tap = false;
+    this.input.on('pointermove', function (p) { self.ptr = { x: p.x, y: p.y }; });
+    this.input.on('pointerdown', function (p) { self.ptr = { x: p.x, y: p.y }; self.downAt = self.time.now; });
+    this.input.on('pointerup', function () { if (self.time.now - self.downAt < 260) self.tap = true; });
+    $('miniTip').innerHTML = '← ↑ ↓ → 또는 마우스·손가락으로 사진기를 움직여요 · 틀이 <b>초록</b>이 되면 <b>Space</b>/화면 톡 = 찰칵!';
+    $('miniTip').classList.remove('hidden'); clearTimeout(UI._tipT); UI._tipT = setTimeout(function () { $('miniTip').classList.add('hidden'); }, 6000);
+    if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.95, 0.3);
+  }
+  shoot(ex, ey) {
+    var self = this;
+    tone(1800, 0.03, 'square', 0.05); tone(300, 0.06, 'square', 0.04, 0.03);
+    if (this.focus < 1) { this.miss++; this.msg.setText('초점이 맞지 않았어요. 틀이 초록이 될 때까지 멈춰 보세요').setAlpha(1); this.tweens.add({ targets: this.msg, alpha: 0, delay: 1100, duration: 300 }); this.focus = 0; return; }
+    this.cameras.main.flash(160, 255, 255, 255);
+    // 찍힌 부분을 흑백 사진으로
+    var c = mk(66, 46), q = c.getContext('2d');
+    R(q, '#f4eedd', 0, 0, 66, 46); q.drawImage(this.bgc, ex - this.FW / 2, ey - this.FH / 2, this.FW, this.FH, 3, 3, 60, 40);
+    var im = q.getImageData(3, 3, 60, 40), d = im.data;
+    for (var i = 0; i < d.length; i += 4) { var v = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; d[i] = d[i + 1] = d[i + 2] = Math.min(255, v * 1.05); }
+    q.putImageData(im, 3, 3);
+    var key = 'pkShot' + this.k; if (this.textures.exists(key)) this.textures.remove(key); this.textures.addCanvas(key, c);
+    var ph = this.add.image(ex, ey, key).setDepth(70).setScale(1.6);
+    this.tweens.add({ targets: ph, x: VW - 44, y: 52 + this.k * 50, scale: 1, angle: this.k % 2 ? 3 : -3, duration: 520, ease: 'Quad.Out' });
+    SFX.ok(); this.shots.push(this.T[this.k].t); this.k++; this.focus = 0;
+  }
+  update(time, dtm) {
+    if (this.over) return;
+    var dt = dtm / 1000, k = this.keys, vf = this.vf, sp = 150 * dt; this.t += dt;
+    var kx = (k.LEFT.isDown || k.A.isDown) ? -1 : (k.RIGHT.isDown || k.D.isDown) ? 1 : 0, ky = (k.UP.isDown || k.W.isDown) ? -1 : (k.DOWN.isDown || k.S.isDown) ? 1 : 0;
+    if (kx || ky) { vf.x += kx * sp; vf.y += ky * sp; this.ptr = null; }
+    else if (this.ptr) { var dx = this.ptr.x - vf.x, dy = this.ptr.y - vf.y, dd = Math.hypot(dx, dy); if (dd > 1) { var m = Math.min(dd, 260 * dt); vf.x += dx / dd * m; vf.y += dy / dd * m; } }
+    vf.x = Phaser.Math.Clamp(vf.x, this.FW / 2, VW - this.FW / 2); vf.y = Phaser.Math.Clamp(vf.y, this.FH / 2 + 14, VH - this.FH / 2);
+    var spd = Math.hypot(vf.x - this.prev.x, vf.y - this.prev.y) / Math.max(dt, 0.001); this.prev = { x: vf.x, y: vf.y };
+    var ex = vf.x + Math.sin(this.t * 2.1) * 4 + Math.sin(this.t * 3.7) * 2, ey = vf.y + Math.cos(this.t * 1.7) * 3;   // 손 떨림
+    var T = this.T[this.k], near = T && Math.hypot(ex - T.x, ey - T.y) < T.r;
+    if (near && spd < 45) this.focus = Math.min(1, this.focus + dt / 0.7); else this.focus = Math.max(0, this.focus - dt * 1.6);
+    var col = this.focus >= 1 ? 0x5dff8a : near ? 0xffd34a : 0xffffff, g = this.g, L = this.FW / 2, H = this.FH / 2;
+    g.clear(); g.lineStyle(2, col, 1);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { var cx = ex + s[0] * L, cy = ey + s[1] * H; g.lineBetween(cx, cy, cx - s[0] * 14, cy); g.lineBetween(cx, cy, cx, cy - s[1] * 10); });
+    g.lineBetween(ex - 5, ey, ex + 5, ey); g.lineBetween(ex, ey - 5, ex, ey + 5);
+    g.fillStyle(0x141222, 0.8).fillRect(ex - 30, ey + H + 4, 60, 5); g.fillStyle(col, 1).fillRect(ex - 30, ey + H + 4, 60 * this.focus, 5);
+    if (T) this.mark.setPosition(T.x, T.y - T.r * 0.4 - 4).setVisible(true); else this.mark.setVisible(false);
+    if (Phaser.Input.Keyboard.JustDown(k.SPACE) || this.tap) { this.tap = false; if (T) this.shoot(ex, ey); }
+    var T2 = this.T[this.k]; this.hud.setText(T2 ? '찍을 장면 ' + (this.k + 1) + '/3 : ' + T2.t : '사진 3장 완성!');
+    this.bar.width = 140 * Math.max(0, 1 - this.t / this.limit);
+    if (this.k >= 3 || this.t >= this.limit) {
+      this.over = true; this.g.clear(); this.mark.setVisible(false);
+      S.mini.photo = { shots: this.k, miss: this.miss }; save();
+      endMini(this, this.k >= 3 ? '사진 완성!' : '시간 끝!', '역사의 순간을 ' + this.k + '장 찍었어요', S.mini.photo);
+    }
+  }
+}
+
+/* ---------------- 미니게임 ④ 1960 아프리카의 해 ---------------- */
+// 실제로 1960년에 독립한 17개국의 대략적 위치와 달(1·4·6·6·7·8월 9곳·9·10·11월)에 맞춰 깃발이 오른다.
+// 깃발은 실제 국기가 아닌 '독립' 표시다. 기록을 놓쳐도 독립은 그대로 이루어진다(결과는 바뀌지 않음).
+class Africa extends Phaser.Scene {
+  constructor() { super('africa'); }
+  create() {
+    var self = this, webgl = this.game.renderer.type === Phaser.WEBGL;
+    var S0 = 3.05, AX = 30, AY = 22, LO = -20, LA = 38;
+    function AP(lon, lat) { return { x: AX + (lon - LO) * S0, y: AY + (LA - lat) * S0 }; }
+    this.t = 0; this.over = false; this.rec = 0; this.flags = [];
+    var bg = mk(VW, VH), x = bg.getContext('2d');
+    for (var y = 0; y < VH; y++) R(x, y % 4 ? '#163a5c' : '#1b4268', 0, y, VW, 1);
+    var m = mk(VW, VH), mx = m.getContext('2d'); mx.fillStyle = '#fff'; mx.beginPath();
+    window.LAND.forEach(function (ring) {
+      var mn = 999, mxl = -999; for (var i = 0; i < ring.length; i += 2) { mn = Math.min(mn, ring[i]); mxl = Math.max(mxl, ring[i]); }
+      if (mxl < -40 || mn > 80) return;
+      for (var j = 0; j < ring.length; j += 2) { var p = AP(ring[j], ring[j + 1]); if (j === 0) mx.moveTo(p.x, p.y); else mx.lineTo(p.x, p.y); } mx.closePath();
+    });
+    mx.fill('evenodd');
+    var md = mx.getImageData(0, 0, VW, VH).data, im = x.getImageData(0, 0, VW, VH), d = im.data;
+    function isL(xx, yy) { return xx >= 0 && yy >= 0 && xx < VW && yy < VH && md[(yy * VW + xx) * 4 + 3] > 110; }
+    for (var yy = 0; yy < VH; yy++) for (var xx = 0; xx < 290; xx++) {
+      if (!isL(xx, yy)) { if (isL(xx - 1, yy) || isL(xx + 1, yy) || isL(xx, yy - 1) || isL(xx, yy + 1)) { var o = (yy * VW + xx) * 4; d[o] = 120; d[o + 1] = 190; d[o + 2] = 210; } continue; }
+      var n = vnoise(xx, yy, 7), lat = LA - (yy - AY) / S0 + (vnoise(xx + 300, yy, 16) - 0.5) * 9, c;   // 경계를 흔들어 띠가 보이지 않게
+      if (Math.abs(lat) < 8) c = n > 0.55 ? [63, 143, 71] : [47, 122, 58];
+      else if (Math.abs(lat) < 16 || lat < -16) c = n > 0.55 ? [201, 194, 98] : [176, 170, 80];
+      else c = n > 0.55 ? [240, 213, 140] : [227, 192, 114];
+      if (n > 0.48 && n < 0.52 && (xx + yy) % 2) c = c.map(function (v) { return Math.round(v * 0.94); });
+      if (!isL(xx + 1, yy + 1)) c = c.map(function (v) { return Math.round(v * 0.65); });
+      var oo = (yy * VW + xx) * 4; d[oo] = c[0]; d[oo + 1] = c[1]; d[oo + 2] = c[2];
+    }
+    x.putImageData(im, 0, 0);
+    // 오른쪽 달력·기록장
+    R(x, '#2a1a12', 292, 0, VW - 292, VH); R(x, '#f6ecd2', 302, 34, 166, 96); R(x, '#d23c3c', 302, 34, 166, 18); R(x, '#1b1626', 302, 52, 166, 1);
+    R(x, '#e9dbb6', 302, 142, 166, 112); for (var ln = 160; ln < 250; ln += 12) R(x, '#c8b88e', 308, ln, 154, 1);
+    if (this.textures.exists('afBg')) this.textures.remove('afBg');
+    this.textures.addCanvas('afBg', bg); this.add.image(0, 0, 'afBg').setOrigin(0);
+    txt(this, 385, 36, '1960년', 12, '#ffffff').setOrigin(0.5, 0).setDepth(20);
+    this.mon = txt(this, 385, 62, '1월', 30, '#1b1626', { stroke: '#f6ecd2', strokeThickness: 0 }).setOrigin(0.5, 0).setDepth(20);
+    this.cnt = txt(this, 385, 104, '', 11, '#d23c3c', { stroke: '#f6ecd2', strokeThickness: 0 }).setOrigin(0.5, 0).setDepth(20);
+    txt(this, 385, 145, '외교관 기록장', 11, '#1b1626', { stroke: '#e9dbb6', strokeThickness: 0 }).setOrigin(0.5, 0).setDepth(20);
+    this.log = txt(this, 310, 162, '', 11, '#1b1626', { stroke: '#e9dbb6', strokeThickness: 0, lineSpacing: 2, wordWrap: { width: 152 } }).setDepth(20);
+    txt(this, 145, 6, '1960 · 아프리카에서 독립 소식이 이어지다', 11, '#f4eedd').setOrigin(0.5, 0).setDepth(30);
+    this.hud = txt(this, 8, 250, '', 11, '#ffd34a').setDepth(30);
+    if (!this.textures.exists('afFlag')) this.textures.addCanvas('afFlag', (function () { var c = mk(12, 16), q = c.getContext('2d'); R(q, '#5a3a1a', 1, 0, 1, 16); R(q, '#ffffff', 2, 1, 9, 6); R(q, '#e9e2cc', 2, 6, 9, 1); return outline(c); })());
+    if (!this.textures.exists('dotA')) this.textures.addCanvas('dotA', (function () { var c = mk(2, 2); R(c.getContext('2d'), '#fff', 0, 0, 2, 2); return c; })());
+    // 일정: 달마다 길이(8월은 9곳이라 길게), 달 안에서 고르게
+    var MON = [1, 4, 6, 6, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 10, 11], DUR = [], st = [], acc = 0;
+    for (var mo = 1; mo <= 12; mo++) { st[mo] = acc; DUR[mo] = mo === 8 ? 11 : 2.6; acc += DUR[mo]; }
+    this.MS = st; this.MD = DUR; this.total = acc;
+    var cntM = {}; MON.forEach(function (mm) { cntM[mm] = (cntM[mm] || 0) + 1; });
+    var seen = {}, tints = [0x3fbf5a, 0xffd34a, 0xe04a3a, 0x4a8ae0];
+    D.africa.forEach(function (ll, i) {
+      var mm = MON[i]; seen[mm] = (seen[mm] || 0) + 1;
+      var p = AP(ll[0], ll[1]);
+      self.flags.push({ i: i, x: p.x, y: p.y, at: st[mm] + DUR[mm] * (seen[mm] - 0.5) / cntM[mm], state: 0, tint: tints[i % 4] });
+    });
+    this.keys = this.input.keyboard.addKeys('SPACE', false);
+    this.input.on('pointerdown', function (p) {
+      var best = null, bd = 18; self.flags.forEach(function (f) { if (f.state !== 1) return; var dd = Math.hypot(p.x - f.x, p.y - (f.y - 6)); if (dd < bd) { bd = dd; best = f; } });
+      if (best) self.record(best);
+    });
+    $('miniTip').innerHTML = '깃발이 오르면 <b>눌러서</b> 기록장에 적어요 (키보드는 <b>Space</b> = 가장 먼저 오른 깃발)';
+    $('miniTip').classList.remove('hidden'); clearTimeout(UI._tipT); UI._tipT = setTimeout(function () { $('miniTip').classList.add('hidden'); }, 6000);
+    if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.98, 0.25);
+  }
+  raise(f) {
+    f.state = 1; f.t0 = this.t;
+    f.ring = this.add.circle(f.x, f.y, 5).setStrokeStyle(2, 0xffd34a).setDepth(9);
+    this.tweens.add({ targets: f.ring, scale: { from: 0.6, to: 2.8 }, alpha: { from: 1, to: 0.15 }, duration: 900, repeat: -1 });
+    f.img = this.add.image(f.x + 5, f.y + 2, 'afFlag').setOrigin(0.5, 1).setDepth(10).setScale(1, 0.1).setTint(f.tint);
+    this.tweens.add({ targets: f.img, scaleY: 1, duration: 420, ease: 'Back.Out' });
+    var t = txt(this, f.x, f.y - 18, '독립!', 11, '#ffd34a').setOrigin(0.5).setDepth(12);
+    this.tweens.add({ targets: t, y: t.y - 10, alpha: 0, delay: 500, duration: 700, onComplete: function () { t.destroy(); } });
+    tone(880, 0.08, 'square', 0.035); tone(1175, 0.1, 'square', 0.03, 0.07);
+  }
+  record(f) {
+    f.state = 2; this.rec++; SFX.ok(); f.ring.destroy(); f.img.setTint(0xffe27a);
+    var e = this.add.particles(f.x, f.y - 6, 'dotA', { speed: { min: 20, max: 60 }, lifespan: 450, tint: 0xffd34a, quantity: 10, emitting: false }).setDepth(20); e.explode(12); this.time.delayedCall(500, function () { e.destroy(); });
+    var c = txt(this, f.x + 6, f.y - 12, '✓', 12, '#5dff8a').setOrigin(0.5).setDepth(13);
+  }
+  update(time, dtm) {
+    if (this.over) return;
+    var dt = dtm / 1000, self = this; this.t += dt;
+    var mo = 1; for (var m = 12; m >= 1; m--) if (this.t >= this.MS[m]) { mo = m; break; }
+    this.mon.setText(mo + '월');
+    this.flags.forEach(function (f) {
+      if (f.state === 0 && self.t >= f.at) self.raise(f);
+      if (f.state === 1 && self.t - f.t0 > 4.5) { f.state = 3; f.ring.destroy(); f.img.setTint(0xd8d8d8); var t = txt(self, f.x, f.y + 8, '기록 놓침', 10, '#f4eedd').setOrigin(0.5).setDepth(12); self.tweens.add({ targets: t, alpha: 0, delay: 700, duration: 500, onComplete: function () { t.destroy(); } }); }
+    });
+    if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE)) { var act = this.flags.filter(function (f) { return f.state === 1; }).sort(function (a, b) { return a.t0 - b.t0; }); if (act.length) this.record(act[0]); }
+    var up = this.flags.filter(function (f) { return f.state > 0; }).length;
+    this.cnt.setText('독립한 나라 ' + up + '개');
+    var lost = this.flags.filter(function (f) { return f.state === 3; }).length;
+    this.log.setText('기록한 독립 소식\n' + this.rec + '개' + (lost ? '\n(놓친 소식 ' + lost + '개)' : ''));
+    this.hud.setText('깃발을 눌러 기록하세요 · 기록 ' + this.rec);
+    if (this.t >= this.total + 1.2) {
+      this.over = true; S.mini.africa = { rec: this.rec, total: this.flags.length }; save();
+      endMini(this, '아프리카의 해!', '1960년 한 해에 17개국이 독립했어요 · 기록 ' + this.rec + '개', S.mini.africa);
+    }
+  }
+}
+
 /* ---------------- 화면(HTML) 진행 ---------------- */
 var UI = window.CWUI = {
   busy: false, playing: false, _mini: null,
@@ -651,10 +955,10 @@ var UI = window.CWUI = {
       return UI.clue(q.clue);
     }).then(function () {
       if (q.id === 2) MAP.showCurtain();
-      if (q.id === 8) return UI.finishAll();
+      if (q.id === NQ) return UI.finishAll();
       var nx = D.quests[q.id];
       var chain = Promise.resolve();
-      if (nx.ch !== q.ch) chain = chain.then(function () { MAP.setChapter(nx.ch, true); return UI.banner(D.chapters[nx.ch - 1]); });
+      if (nx.ch !== q.ch) chain = chain.then(function () { MAP.setChapter(nx.ch, true); MUS.chapter(); return UI.banner(D.chapters[nx.ch - 1]); });
       return chain.then(function () { MAP.refresh(true); });
     });
   },
@@ -711,9 +1015,9 @@ var UI = window.CWUI = {
   card: function (img, small, title, body, btn) {
     return new Promise(function (done) {
       var w = $('scene'), b = $('scBox');
-      b.innerHTML = '<div class="scph"><img src="' + img + '" alt=""><span class="scstamp">기록 사진</span></div>' +
+      b.innerHTML = (img ? '<div class="scph"><img src="' + img + '" alt=""><span class="scstamp">기록 사진</span></div>' : '') +
         '<div class="sctx"><small>' + esc(small) + '</small><h2>' + esc(title) + '</h2>' + body + '<button class="btn" type="button" id="scGo">' + esc(btn) + '</button></div>';
-      w.classList.remove('hidden'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+      b.classList.toggle('noimg', !img); w.classList.remove('hidden'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
       SFX.tick();
       function go() { w.classList.add('hidden'); document.removeEventListener('keydown', kd); done(); }
       function kd(e) { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); go(); } }
@@ -734,15 +1038,63 @@ var UI = window.CWUI = {
     if (name === 'telegram') return UI.card('img/scenes/q5.jpg', '미니게임 · 1962 쿠바', '본부로 보낼 전보 받기',
       '<p>소식이 쏟아지는데, 그중에는 <b>잘못된 소문</b>도 섞여 있어요.</p>' +
       '<p><b>← →</b> 또는 손가락으로 전보함을 움직여 <b>사실인 낱말만</b> 받으세요. 6개를 모으면 전보 완성!</p>', '전보 받기 시작 ▶');
+    if (name === 'photo') return UI.card('img/scenes/beijing.jpg', '미니게임 · 1949 베이징', '선포식 사진 찍기',
+      '<p>국공 내전에서 승리한 공산당이 <b>중화 인민 공화국</b>의 수립을 선포하는 날이에요. 기자와 함께 이 순간을 사진으로 남겨요.</p>' +
+      '<p>방향키(또는 마우스·손가락)로 사진기를 움직여 <b>노란 ▼</b>가 가리키는 장면에 맞추고, 틀이 <b>초록</b>이 되면 <b>Space</b>(또는 화면 톡)로 찍어요. 3장을 찍으면 성공!</p>' +
+      '<p class="cr">게임 그림은 일반적인 모습이에요. 위 사진이 실제 그날의 기록 사진입니다.</p>', '사진기 들기 ▶');
+    if (name === 'africa') return UI.card(null, '미니게임 · 1960 아프리카', '독립 소식 기록하기',
+      '<p>1960년, 아프리카에서 독립 소식이 잇따라 들려와요. 지도에 <b>독립 깃발</b>이 오르면 재빨리 <b>눌러서</b> 외교관 기록장에 적어 주세요. (키보드는 Space)</p>' +
+      '<p>기록을 놓쳐도 독립은 그대로 이루어져요. 외교관은 결과를 바꾸지 않고 <b>기록</b>할 뿐이에요.</p>' +
+      '<p class="cr">깃발은 실제 국기가 아니라 독립을 나타내는 표시이고, 위치는 대략적이에요.</p>', '기록 시작 ▶');
+    if (name === 'typing') return UI.card('img/scenes/q8.jpg', '미니게임 · 1955 반둥', '회의록 타자 치기',
+      '<p>회의장 안내원이 회의록 정리를 부탁했어요. 문장 속 <b>노란 낱말</b>을 그대로 쳐서 회의록을 완성해요.</p>' +
+      '<p>띄어쓰기는 틀려도 괜찮아요. 6줄을 완성하면 성공!</p>', '타자기 앞에 앉기 ▶');
     return Promise.resolve();
   },
   startMini: function (name) {
+    MUS.play('mini');
+    if (name === 'typing') return UI.typing();
     return new Promise(function (done) {
       UI._mini = done; MAP.scene.pause(); MAP.scene.setVisible(false); $('hud').classList.add('hidden');
       MAP.scene.launch(name);
     });
   },
-  miniDone: function () { MAP.scene.setVisible(true); MAP.scene.resume(); $('hud').classList.remove('hidden'); var f = UI._mini; UI._mini = null; if (f) f(); },
+  miniDone: function () { MUS.chapter(); MAP.scene.setVisible(true); MAP.scene.resume(); $('hud').classList.remove('hidden'); var f = UI._mini; UI._mini = null; if (f) f(); },
+  typing: function () {
+    return new Promise(function (done) {
+      var w = $('typing'), box = $('twBox'), L = D.typing, i = 0, skip = 0, t0 = Date.now(), lines = [];
+      function norm(v) { return String(v).replace(/[\s·.,]/g, ''); }
+      w.classList.remove('hidden'); UI.busy = true;
+      function draw() {
+        var cur = L[i];
+        box.innerHTML = '<div class="twh"><b>1955 반둥 · 아시아·아프리카 회의 회의록</b><span>' + (i < L.length ? (i + 1) + ' / ' + L.length : '완성') + '</span></div>' +
+          '<div class="twp">' + lines.map(function (l) { return '<p class="done">' + esc(l) + '</p>'; }).join('') +
+          (cur ? '<p class="now">' + esc(cur.s).replace(/\[(.+?)\]/, '<mark>$1</mark>') + '</p>' : '<p class="fin">— 회의록 완성 —</p>') + '</div>' +
+          (cur ? '<div class="twi"><input class="inp" id="twIn" autocomplete="off" spellcheck="false" placeholder="노란 낱말을 쳐 보세요: ' + esc(cur.w) + '"><button class="btn ghost" type="button" id="twSkip">이 줄 넘기기</button></div><p class="note" id="twMsg">띄어쓰기는 틀려도 괜찮아요. 다 치면 저절로 다음 줄로 넘어가요.</p>'
+               : '<div class="actions"><button class="btn" type="button" id="twGo">계속 ▶</button></div>');
+        if (cur) {
+          var inp = $('twIn'); inp.focus();
+          inp.oninput = function () { SFX.tick(); if (norm(inp.value) === norm(cur.w)) { inp.oninput = null; inp.blur(); tone(1760, 0.12, 'triangle', 0.05); tone(2350, 0.18, 'triangle', 0.04, 0.06); lines.push(cur.s.replace(/[\[\]]/g, '')); i++; setTimeout(draw, 60); } };
+          inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); if (norm(inp.value) !== norm(cur.w)) { SFX.bad(); $('twMsg').textContent = '노란 낱말과 똑같이 쳐 보세요: ' + cur.w; } } };
+          $('twSkip').onclick = function () { skip++; lines.push(cur.s.replace(/[\[\]]/g, '')); i++; draw(); };
+        } else {
+          SFX.fanfare();
+          S.mini.typing = { done: L.length - skip, total: L.length, sec: Math.round((Date.now() - t0) / 1000) }; save();
+          $('twGo').onclick = function () { w.classList.add('hidden'); MUS.chapter(); done(S.mini.typing); };
+        }
+      }
+      draw();
+    });
+  },
+  senior: function () {
+    var sv = D.senior, el = $('senior');
+    if (!el.classList.contains('hidden')) { el.classList.add('hidden'); $('srBtn').textContent = '선배 외교관의 보고서 보기'; return; }
+    el.innerHTML = '<div class="srh"><img src="' + D.people.senior + '" alt=""><div><small>선배 외교관(가상 인물)의 보고서 예시 · 다른 주제예요</small><b>' + esc(sv.title) + '</b></div></div>' +
+      '<div class="srp">' + sv.parts.map(function (p) { return '<p><span class="tg ' + p.col + '">' + esc(p.tag) + '</span> ' + esc(p.t) + '</p>'; }).join('') + '</div>' +
+      '<p class="srn">이렇게 <b>① 무슨 일이 → ② 그래서 → ③ 결과 → ④ 내 생각</b> 순서로 쓰면 읽기 쉬워요. 내 보고서는 <b>새 독립국들</b> 이야기로 써야 해요!</p>' +
+      '<ul class="src">' + sv.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    el.classList.remove('hidden'); $('srBtn').textContent = '선배 보고서 접기';
+  },
   quiz: function (q, part, pi) {
     return new Promise(function (done) {
       var box = $('quizBox'), wrap = $('quiz'), tries = 0, hint = 0, finished = false;
@@ -824,8 +1176,8 @@ var UI = window.CWUI = {
   },
   updateHud: function () {
     var n = Object.keys(S.res).length; $('qCount').textContent = n;
-    var ch = D.quests[Math.min(S.idx, 7)].ch; $('chapLbl').textContent = D.chapters[ch - 1].title;
-    $('repBtn').classList.toggle('hidden', !(n >= 8 || UI.left() <= 0));
+    var ch = D.quests[Math.min(S.idx, NQ - 1)].ch; $('chapLbl').textContent = D.chapters[ch - 1].title;
+    $('repBtn').classList.toggle('hidden', !(n >= NQ || UI.left() <= 0));
   },
   left: function () { return S.startedAt ? PLAY_SEC - Math.floor((Date.now() - S.startedAt) / 1000) : PLAY_SEC; },
   tick: function () {
@@ -841,14 +1193,15 @@ var UI = window.CWUI = {
     $('repQ').textContent = D.report.q; $('repTip').textContent = D.report.tip;
     $('repCards').innerHTML = D.quests.map(function (q) { var has = S.clues.indexOf(q.clue) > -1; return '<span class="' + (has ? '' : 'off') + '">' + esc(has ? q.clue : NUMS[q.id - 1] + ' 미완료') + '</span>'; }).join('');
     $('repText').value = S.report || ''; $('repCnt').textContent = (S.report || '').length;
-    $('report').classList.remove('hidden'); UI.busy = true;
+    $('report').classList.remove('hidden'); UI.busy = true; MUS.play('report');
   },
   summary: function () {
     var done = 0, hints = [], miss = [];
     D.quests.forEach(function (q) { var r = S.res[q.id]; if (!r) { miss.push(NUMS[q.id - 1] + '(못 감)'); return; } if (r.ok) done++; else miss.push(NUMS[q.id - 1] + ' ' + q.city); if (r.hint) hints.push(NUMS[q.id - 1] + ' 힌트' + r.hint); });
-    var a = S.mini.airlift, t = S.mini.telegram;
-    return { questScore: '8개 중 ' + done + '개', hints: hints.join(', ') || '없음', incomplete: miss.join(', ') || '없음',
-      mini: (a ? '보급품 ' + a.landed + '개' : '보급 안 함') + ' / ' + (t ? '전보 사실 ' + t.good + '개·오류 ' + t.bad + '개' : '전보 안 함'),
+    var a = S.mini.airlift, t = S.mini.telegram, ph = S.mini.photo, af = S.mini.africa, ty = S.mini.typing;
+    return { questScore: NQ + '개 중 ' + done + '개', hints: hints.join(', ') || '없음', incomplete: miss.join(', ') || '없음',
+      mini: [a ? '보급품 ' + a.landed + '개' : '보급 안 함', ph ? '사진 ' + ph.shots + '장' : '사진 안 함', t ? '전보 사실 ' + t.good + '개·오류 ' + t.bad + '개' : '전보 안 함',
+             af ? '독립 기록 ' + af.rec + '/' + af.total : '독립 기록 안 함', ty ? '회의록 ' + ty.done + '/' + ty.total + '줄' : '회의록 안 함'].join(' / '),
       playTime: S.startedAt ? Math.round((Date.now() - S.startedAt) / 60000) + '분' : '' };
   },
   openNotebook: function () {
@@ -871,21 +1224,23 @@ function wire() {
   $('goBtn').onclick = function () {
     var c = $('stClass').value.trim(), n = $('stNum').value.trim(), nm = $('stName').value.trim();
     if (!c || !n || !nm) { $('startMsg').textContent = '학반, 번호, 이름을 모두 써 주세요.'; return; }
-    S.cls = c; S.num = n; S.name = nm; audio();
+    S.cls = c; S.num = n; S.name = nm; audio(); MUS.chapter();
     var firstTime = !S.startedAt; if (firstTime) S.startedAt = Date.now(); save();
     $('start').classList.add('hidden'); $('backLink').classList.add('hidden'); $('hud').classList.remove('hidden');
     UI.updateHud(); UI.tick(); setInterval(UI.tick, 1000);
     var cam = MAP.cameras.main; cam.startFollow(MAP.player, true, 0.12, 0.12);
     UI.busy = true;
     var p = firstTime ? UI.dialog(D.briefing).then(function () { return UI.banner(D.chapters[0]); }) : Promise.resolve();
-    p.then(function () { UI.busy = false; UI.playing = true; if (S.idx < 8) MAP.refresh(true); else { MAP.frozen = false; UI.openReport(); } });
+    p.then(function () { UI.busy = false; UI.playing = true; if (S.idx < NQ) MAP.refresh(true); else { MAP.frozen = false; UI.openReport(); } });
   };
   $('resetBtn').onclick = function () { if ($('resetBtn').dataset.sure) { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } location.reload(); } else { $('resetBtn').dataset.sure = '1'; $('resetBtn').textContent = '정말 지울까요? 한 번 더 누르기'; } };
   $('noteBtn').onclick = function () { if (!UI.busy) UI.openNotebook(); };
   $('nbClose').onclick = function () { $('notebook').classList.add('hidden'); UI.busy = false; };
   $('sndBtn').onclick = function () { soundOn = !soundOn; this.textContent = soundOn ? '소리 켬' : '소리 끔'; this.setAttribute('aria-pressed', soundOn); };
   $('repBtn').onclick = function () { if (!UI.busy) UI.openReport(); };
-  $('repBack').onclick = function () { $('report').classList.add('hidden'); UI.busy = false; };
+  $('repBack').onclick = function () { $('report').classList.add('hidden'); UI.busy = false; MUS.chapter(); };
+  $('srBtn').onclick = function () { UI.senior(); };
+  $('musBtn').onclick = function () { var o = MUS.toggle(); this.textContent = o ? '음악 켬' : '음악 끔'; this.setAttribute('aria-pressed', o); };
   $('repText').oninput = function () { S.report = this.value; $('repCnt').textContent = this.value.length; save(); };
   $('sendBtn').onclick = function () {
     var btn = this, msg = $('sendMsg'), rep = $('repText').value.trim();
@@ -918,7 +1273,7 @@ function boot() {
     type: Phaser.AUTO, parent: 'game', width: VW, height: VH, pixelArt: true, roundPixels: true, backgroundColor: '#07060c',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     input: { activePointers: 2 },
-    scene: [MapScene, Airlift, Telegram]
+    scene: [MapScene, Airlift, Telegram, Photo, Africa]
   });
 }
 var fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('11px Galmuri11'), document.fonts.load('bold 11px Galmuri11')]).catch(function () { }) : Promise.resolve();

@@ -108,6 +108,7 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;background:#fffaf0;border:
 .sctx .cr{font-size:12px;color:#6b6352;margin:0 0 14px}
 .sctx .tb{font-size:14px;background:#fff7cf;border:2px dashed #9a8a5a;padding:6px 10px;margin:0 0 14px}
 .sctx .btn{width:100%}
+.scbox.noimg{grid-template-columns:1fr;width:min(640px,100%)}
 @media(max-width:760px){.scbox{grid-template-columns:1fr}.scph img{max-height:40vh}}
 /* 문제(수첩) */
 #quiz{position:fixed;inset:0;z-index:32;display:grid;place-items:center;padding:56px 12px 12px;background:rgba(7,6,12,.55);overflow:auto}
@@ -172,6 +173,29 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
 #miniTip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:25;font-size:14px;text-align:center;padding:6px 14px;max-width:calc(100% - 24px)}
 #rotate{display:none}
 @media(orientation:portrait) and (max-width:760px){#rotate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;padding:24px;background:#141222;color:#f4eedd;font-size:18px}#rotate b{display:block;color:#ffd34a;font-size:42px;margin-bottom:8px}}
+/* 반둥 회의록 타자 */
+.tw{width:min(680px,100%)}
+.twh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:6px;margin-bottom:10px}
+.twh span{background:var(--ink);color:var(--yel);padding:0 8px;font-size:14px}
+.twp{background:#fffaf0;border:3px solid var(--ink);padding:10px 14px;min-height:150px;max-height:44vh;overflow:auto;font-size:15px;background-image:repeating-linear-gradient(#fffaf0 0 27px,#e6dcc4 27px 28px)}
+.twp p{margin:0;line-height:28px}
+.twp .done{color:#3a3450}
+.twp .now{color:var(--ink);font-weight:700}
+.twp mark{background:var(--yel);color:var(--ink);padding:0 4px;box-shadow:0 0 0 2px var(--ink)}
+.twp .fin{text-align:center;color:var(--red);font-weight:700}
+.twi{display:flex;gap:8px;margin-top:10px}
+.twi .inp{flex:1;font-size:18px}
+/* 선배 외교관 보고서 예시 */
+.senior{background:#fffaf0;border:3px solid var(--ink);padding:10px 12px;margin:0 0 10px;max-height:38vh;overflow:auto;font-size:14px}
+.srh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.srh img{width:58px;height:58px;object-fit:cover;object-position:50% 20%;border:3px solid var(--ink)}
+.srh small{display:block;color:#7a6a4a;font-size:12px}
+.srh b{font-size:15px}
+.srp p{margin:6px 0;line-height:1.65}
+.tg{display:inline-block;padding:0 6px;font-size:12px;font-weight:700;color:#fff;box-shadow:0 0 0 2px var(--ink)}
+.tg.a{background:#3d6fd6}.tg.b{background:#d27a1c}.tg.c{background:#3f9a5a}.tg.d{background:#9a3fb0}
+.srn{margin:8px 0 4px;background:var(--paper2);padding:6px 8px}
+.src{margin:4px 0 0;padding-left:20px;font-size:13px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 </style>
 </head>
@@ -181,10 +205,11 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
 
 <div id="hud" class="hidden">
  <span class="chip" id="chapLbl">1장 냉전의 시작</span>
- <span class="chip">퀘스트 <b id="qCount">0</b>/8</span>
- <span class="chip" id="timer">남은 시간 <b id="tLeft">30:00</b></span>
+ <span class="chip">퀘스트 <b id="qCount">0</b>/9</span>
+ <span class="chip" id="timer">남은 시간 <b id="tLeft">35:00</b></span>
  <span class="sp"></span>
  <button class="btn ghost ib" id="noteBtn" type="button">수첩</button>
+ <button class="btn ghost ib" id="musBtn" type="button" aria-pressed="true">음악 켬</button>
  <button class="btn ghost ib" id="sndBtn" type="button" aria-pressed="true">소리 켬</button>
  <button class="btn red ib hidden" id="repBtn" type="button">보고서 쓰기</button>
 </div>
@@ -232,6 +257,8 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
 <div id="banner" class="hidden"><div><b id="banT"></b><span id="banS"></span></div></div>
 <div id="miniTip" class="pxd hidden"></div>
 
+<div id="typing" class="sheet hidden"><div class="card px tw" id="twBox"></div></div>
+
 <div id="notebook" class="sheet hidden">
  <div class="card px" style="width:min(620px,100%)">
   <h2>외교관 수첩</h2>
@@ -248,6 +275,8 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
   <h2>본부로 보내는 보고서</h2>
   <p style="margin:0 0 6px;font-weight:700" id="repQ"></p>
   <p class="note" style="margin-top:0" id="repTip"></p>
+  <button class="btn ghost" id="srBtn" type="button" style="min-height:38px;font-size:14px;margin:2px 0 8px">선배 외교관의 보고서 보기</button>
+  <div class="senior hidden" id="senior"></div>
   <div class="cards" id="repCards"></div>
   <textarea class="inp" id="repText" placeholder="국장님께, 제가 세계를 돌며 본 것은…"></textarea>
   <div class="cnt"><span id="repCnt">0</span>자 (30자 이상)</div>
@@ -263,8 +292,8 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
 
 <script src="lib/phaser.min.js"></script>
 <script src="land.js?v=2"></script>
-<script src="data.js?v=3"></script>
+<script src="data.js?v=4"></script>
 <script src="portrait.js?v=2"></script>
-<script src="game.js?v=3"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>
