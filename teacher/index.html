@@ -146,6 +146,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-o
       <div class="card tcard"><b class="ti">⚡ 역사 용어 스피드 퀴즈</b><p>문제 범위·문제 수·시간을 고르고 방을 열면 입장 코드와 QR이 나와요. 프로젝터에 띄우세요.</p><a class="btn" href="../quiz/?host" target="_blank" rel="noopener">퀴즈 방 열기 ↗</a></div>
       <div class="card tcard"><b class="ti">⚖ 역사 문장 경매</b><p>문장 세트와 규칙을 고르고 경매장을 엽니다.</p><a class="btn" href="https://yeoksa-auction-2611.web.app/teacher.html" target="_blank" rel="noopener">① 옳은 문장 경매 ↗</a> <a class="btn ghost" href="https://yeoksa-auction-2611.web.app/teacher.html?mode=order" target="_blank" rel="noopener">② 순서 경매 ↗</a></div>
       <div class="card tcard"><b class="ti">🏛 유물 분장 투표</b><p>반별 득표·투표한 번호, 마감·결과 공개, 패들렛에서 업데이트.</p><a class="btn" href="../artifact-vote/?teacher" target="_blank" rel="noopener">득표 현황 열기 ↗</a></div>
+      <div class="card tcard"><b class="ti">🕵 냉전 외교관 게임 공략집</b><p>9개 퀘스트 정답·힌트, 미니게임 요령, 찢어진 선배 보고서 정답, 수업 운영 팁. <b>정답이 들어 있어 교사 비밀번호로 잠겨 있어요.</b> 학생에게 화면을 보여 주지 마세요.</p><button class="btn" type="button" id="guideBtn">공략집 열기 ↗</button><span class="hint" id="guideMsg" role="status"></span></div>
     </div>
   </div>
 </main>
@@ -209,6 +210,26 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-o
       loadJs('../assets/live.js').then(function(){ return loadJs('live-panel.js'); }).catch(function(){ $('livePanel').innerHTML='<div class="empty-state">수업 진행판을 불러오지 못했어요. 새로 고침해 주세요.</div>'; liveLoaded=false; }); }
   }
   $('modes').onclick=function(e){ var b=e.target.closest('[data-mode]'); if(b) setMode(b.dataset.mode); };
+  // 냉전 외교관 공략집: 사이트에는 교사 비밀번호로 암호화한 파일(cw-guide.enc.json)만 있다. 로그인한 비밀번호로 이 브라우저 안에서 풀어 새 탭에 연다.
+  $('guideBtn').onclick=function(){
+    var btn=this, m=$('guideMsg'); if(!pw){ location.reload(); return; }
+    if(!(window.crypto&&crypto.subtle)){ m.textContent='이 브라우저에서는 열 수 없어요. 크롬으로 열어 주세요.'; return; }
+    var win=window.open('','_blank'); if(win){ try{ win.document.write('<p style="font:16px sans-serif;padding:24px">공략집을 여는 중…</p>'); }catch(e){} }
+    btn.disabled=true; m.textContent=' 여는 중…';
+    function u8(s){ return Uint8Array.from(atob(s),function(c){ return c.charCodeAt(0); }); }
+    fetch('cw-guide.enc.json?t='+Date.now()).then(function(r){ if(!r.ok) throw new Error('nofile'); return r.json(); }).then(function(j){
+      return crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim()),'PBKDF2',false,['deriveKey']).then(function(base){
+        return crypto.subtle.deriveKey({name:'PBKDF2',salt:u8(j.salt),iterations:j.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+      }).then(function(key){ return crypto.subtle.decrypt({name:'AES-GCM',iv:u8(j.iv)},key,u8(j.ct)); });
+    }).then(function(buf){
+      var url=URL.createObjectURL(new Blob([buf],{type:'text/html;charset=utf-8'}));
+      if(win&&!win.closed) win.location.href=url; else window.open(url,'_blank');
+      m.textContent='';
+    }).catch(function(er){
+      if(win&&!win.closed) win.close();
+      m.textContent=er&&er.message==='nofile'?' 공략집 파일을 찾지 못했어요.':' 공략집을 열지 못했어요. 교사 비밀번호를 바꿨다면 공략집을 새 비밀번호로 다시 잠가야 해요.';
+    }).then(function(){ btn.disabled=false; });
+  };
   function setAuto(){
     if(timer){ clearInterval(timer); timer=null; }
     var on=$('auto').checked; $('live').classList.toggle('on',on);
