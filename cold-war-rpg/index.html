@@ -190,12 +190,66 @@ textarea.inp{min-height:150px;resize:vertical;line-height:1.7}
 #typing.kbopen .twi{margin-top:6px}
 #typing.kbopen .twi .inp{min-height:40px;padding:4px 8px}
 #typing.kbopen #twMsg{display:none}
-/* 선배 외교관 보고서 예시 */
-.senior{background:#fffaf0;border:3px solid var(--ink);padding:10px 12px;margin:0 0 10px;max-height:38vh;overflow:auto;font-size:14px}
+/* 돌아오지 못한 선배 외교관의 찢어진 보고서 (베껴 쓸 수 없게 핵심이 비어 있고, 글자 복사도 막음) */
+.senior{position:relative;background:#f3e7c8;border:3px solid var(--ink);padding:12px 14px;margin:0 0 10px;max-height:46vh;overflow:auto;font-size:14px;user-select:none;-webkit-user-select:none;
+ background-image:radial-gradient(ellipse at 85% 10%,rgba(120,80,20,.18),transparent 40%),radial-gradient(ellipse at 10% 90%,rgba(90,60,20,.16),transparent 45%);
+ clip-path:polygon(0 0,8% 1%,15% 0,30% 1.5%,44% 0,60% 1%,73% 0,88% 1.2%,100% 0,99.4% 20%,100% 42%,99% 63%,100% 85%,99.5% 100%,82% 99%,66% 100%,48% 98.8%,33% 100%,17% 99%,0 100%,.6% 78%,0 55%,.8% 33%)}
 .srh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
-.srh img{width:58px;height:58px;object-fit:cover;object-position:50% 20%;border:3px solid var(--ink)}
-.srh small{display:block;color:#7a6a4a;font-size:12px}
+.srh img{width:58px;height:58px;object-fit:cover;object-position:50% 20%;border:3px solid var(--ink);filter:grayscale(1) contrast(1.05)}
+.srh small{display:block;color:#6a5a3a;font-size:12px}
 .srh b{font-size:15px}
+.srst{font-size:13px;color:#5a4a2a;margin:0 0 6px;font-style:italic}
+.srp p{margin:6px 0;line-height:1.85}
+.torn{display:inline-block;min-width:5.5em;padding:0 6px;margin:0 2px;background:repeating-linear-gradient(-45deg,#e2d2a6 0 4px,#d4c08c 4px 8px);border:2px dashed #8a6a3a;color:#6a4a1a;font-size:12px;font-weight:700;text-align:center;line-height:1.5;transform:rotate(-1.5deg)}
+.torn::before{content:"✂ "}
+.burnt{display:block;margin:6px 0;padding:8px 10px;background:linear-gradient(90deg,rgba(40,24,8,.82),rgba(90,54,18,.7) 60%,rgba(140,90,30,.45));color:#ffe8b0;font-size:13px;border-radius:2px;clip-path:polygon(0 12%,6% 0,20% 10%,35% 2%,52% 12%,70% 0,86% 8%,100% 0,100% 90%,88% 100%,70% 88%,50% 100%,30% 90%,12% 100%,0 88%)}
+.burnt::before{content:"🔥 불에 타고 찢긴 부분 — "}
+.srlast{margin:8px 0 2px;text-align:right;font-style:italic;color:#5a4a2a}
+/* 네 칸 보고서 */
+.howto{margin:4px 0 8px;padding-left:22px;font-size:14px;line-height:1.6}
+.howto li{margin:2px 0}
+.rpart{border:3px solid var(--ink);background:#fffaf0;margin:8px 0;padding:8px 10px}
+.rpart.on{box-shadow:0 0 0 3px var(--yel)}
+.rpart .rh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.rpart .rh small{font-size:13px;color:#5a4e3a}
+.rpart textarea.inp{min-height:62px;margin-top:6px;font-size:15px}
+.rpart .rhint{font-size:12px;color:#7a6a4a;margin-top:2px}
+.cards span[data-c]{cursor:pointer}
+.cards span[data-c]:hover{background:#ffe37a}
+/* 낱말 카드(번역·자판 도움) */
+.wbtog{min-height:34px;font-size:13px;padding:2px 10px;margin-top:8px}
+.wbank{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.wbank .chipb{min-height:38px}
+.wbank small{color:#6a5c44}
+/* 글자 카드 타자 */
+.twtiles{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.twth{font-size:13px;color:#5a4e3a;margin-right:4px}
+.twtile{min-width:44px;min-height:44px;font-size:20px;font-weight:700;background:#fffaf0;border:3px solid var(--ink);cursor:pointer;color:var(--ink)}
+.twtile:hover{background:#fff3c2}
+.twtile.back{font-size:16px;background:#efe4c6}
+.twtile.no{animation:no .3s}
+@keyframes no{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* 프롤로그 */
+#prologue{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at top,#2a3560,#0c0a16 72%);overflow:auto}
+.plbox{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:center;background:var(--paper);color:var(--ink);padding:20px 22px}
+.plbox.noimg{grid-template-columns:1fr;width:min(680px,100%)}
+.plimg{position:relative;border:6px solid #fff;box-shadow:0 0 0 3px #141222;transform:rotate(-1.2deg);background:#111}
+.plimg img{display:block;width:100%;max-height:52vh;object-fit:cover}
+.plimg.gray img{filter:grayscale(1) sepia(.2)}
+.pltx small{display:inline-block;background:var(--red);color:#fff;padding:1px 10px;font-size:13px}
+.pltx h2{font-size:clamp(22px,3.2vw,32px);margin:10px 0;line-height:1.25}
+.pltx p{font-size:clamp(15px,1.9vw,18px);line-height:1.7;margin:0 0 10px}
+.pldots{display:flex;gap:6px;margin:6px 0 10px}
+.pldots i{width:12px;height:12px;background:#cdbd95;box-shadow:0 0 0 2px var(--ink)}
+.pldots i.on{background:var(--red)}
+.plctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:15px}
+.plctl div{background:#fffaf0;border:3px solid var(--ink);padding:8px 10px}
+.plctl b{display:block;margin-bottom:2px}
+.plbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:6px}
+@media(max-width:760px){.plbox{grid-template-columns:1fr}.plimg img{max-height:30vh}.plctl{grid-template-columns:1fr}}
+.ru{margin-top:8px;font-size:13px;background:#eef4fb;border:2px dashed #2a5a8a;padding:6px 10px;color:#1e2a44}
+#fpsBox{position:fixed;left:8px;bottom:8px;z-index:95;background:rgba(0,0,0,.75);color:#7dff9a;font:12px/1.4 monospace;padding:4px 8px;pointer-events:none;white-space:pre}
+#lowTip{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:50;background:#141222;color:#f4eedd;border:3px solid var(--yel);padding:8px 12px;font-size:14px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px)}
 .srp p{margin:6px 0;line-height:1.65}
 .tg{display:inline-block;padding:0 6px;font-size:12px;font-weight:700;color:#fff;box-shadow:0 0 0 2px var(--ink)}
 .tg.a{background:#3d6fd6}.tg.b{background:#d27a1c}.tg.c{background:#3f9a5a}.tg.d{background:#9a3fb0}
@@ -324,7 +378,7 @@ body.touch #joy.off{display:none}
 .endk{display:inline-block;background:var(--red);color:#fff;padding:2px 12px;font-size:14px;box-shadow:0 0 0 3px #141222}
 .endbox h1{font-size:clamp(34px,6vw,60px);color:var(--yel);margin:10px 0 14px;text-shadow:0 5px 0 #000;animation:endin 1s ease both}
 .endeoras{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px}
-.endeoras figure{margin:0;width:min(170px,26vw);animation:endin .8s ease both}
+.endeoras figure{margin:0;width:min(150px,19vw);animation:endin .8s ease both}
 .endeoras img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 20%;border:4px solid #f4eedd;box-shadow:0 0 0 3px #141222}
 .endeoras figcaption{font-size:13px;margin-top:4px}
 .endeoras>b{color:var(--yel);font-size:22px}
@@ -380,14 +434,18 @@ body.touch #joy.off{display:none}
     <span class="tc">대화창을 톡 누르면 다음 대화</span>
    </div>
    <p class="note">주인공과 현지 사람들은 모두 <b>가상 인물</b>입니다. 외교관은 듣고 기록할 뿐, 역사의 결과는 바꿀 수 없어요. 모든 내용은 교과서와 같습니다.</p>
+   <p class="ru notranslate" translate="no" lang="ru">🇷🇺 Можно играть с переводом Chrome: правый клик по странице → «Перевести на русский». Где нужно писать по-корейски, появятся карточки со словами — просто нажимайте их.</p>
    <p class="note" id="startMsg"></p>
    <div class="actions">
+    <button class="btn ghost" id="proBtn" type="button">게임 설명</button>
+    <button class="btn ghost" id="lowBtn" type="button" title="노트북에서 게임이 느리면 누르세요">가벼운 화면</button>
     <button class="btn ghost hidden" id="resetBtn" type="button">처음부터</button>
     <button class="btn" id="goBtn" type="button">출장 시작</button>
    </div>
   </div>
  </div>
 </section>
+<section id="prologue" class="hidden" aria-label="게임 설명"></section>
 <div id="joy" class="off" aria-hidden="true"><b>▲</b><b>▼</b><b>◀</b><b>▶</b><i></i></div>
 <a class="back" id="backLink" href="../" aria-label="수업 목록으로">← 수업 목록</a>
 
@@ -421,15 +479,21 @@ body.touch #joy.off{display:none}
 </div>
 
 <div id="report" class="sheet hidden">
- <div class="card px" style="width:min(720px,100%)">
+ <div class="card px" style="width:min(780px,100%)">
   <h2>본부로 보내는 보고서</h2>
   <p style="margin:0 0 6px;font-weight:700" id="repQ"></p>
+  <ol class="howto">
+   <li><b>찢어진 선배 보고서</b>를 펼쳐 봐요. 찢어진 칸에는 <b>어느 단서 카드를 보면 되는지</b>만 남아 있어요.</li>
+   <li>내 <b>단서 카드</b>에서 알맞은 낱말을 찾아요. 카드를 누르면 지금 쓰는 칸에 낱말이 들어가요.</li>
+   <li>아래 <b>네 칸</b>을 내 문장으로 채워요. 칸마다 한두 문장이면 돼요. ④는 정답이 없는 내 생각이에요.</li>
+  </ol>
   <p class="note" style="margin-top:0" id="repTip"></p>
-  <button class="btn ghost" id="srBtn" type="button" style="min-height:38px;font-size:14px;margin:2px 0 8px">선배 외교관의 보고서 보기</button>
+  <button class="btn ghost" id="srBtn" type="button" style="min-height:38px;font-size:14px;margin:2px 0 8px">돌아오지 못한 선배의 찢어진 보고서 보기</button>
   <div class="senior hidden" id="senior"></div>
+  <p class="note" style="margin:4px 0 0">내 단서 카드 <span style="color:#7a6a4a">(누르면 지금 쓰는 칸에 들어가요)</span></p>
   <div class="cards" id="repCards"></div>
-  <textarea class="inp" id="repText" placeholder="국장님께, 제가 세계를 돌며 본 것은…"></textarea>
-  <div class="cnt"><span id="repCnt">0</span>자 (30자 이상)</div>
+  <div id="repParts"></div>
+  <div class="cnt"><span id="repCnt">0</span>자 · 칸마다 한두 문장</div>
   <div class="actions">
    <button class="btn ghost" id="repBack" type="button">지도로 돌아가기</button>
    <button class="btn ghost" id="fbBtn" type="button">선생님 피드백 보기</button>
@@ -443,8 +507,8 @@ body.touch #joy.off{display:none}
 
 <script src="lib/phaser.min.js"></script>
 <script src="land.js?v=2"></script>
-<script src="data.js?v=6"></script>
+<script src="data.js?v=7"></script>
 <script src="portrait.js?v=2"></script>
-<script src="game.js?v=9"></script>
+<script src="game.js?v=10"></script>
 </body>
 </html>

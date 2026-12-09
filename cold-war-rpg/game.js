@@ -22,6 +22,80 @@ var SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbyfpqz_5eEpNHCmJyu6
 var PLAY_SEC = 35 * 60;
 var NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
 var NQ = D.quests.length;
+var FINAL = D.eras.length - 1;          // 모든 출장을 마친 뒤(본부 귀환) 주인공 모습
+
+/* ---------------- 가벼운 화면(느린 노트북) ----------------
+   주소 끝 #low 또는 '가벼운 화면' 버튼 → 캔버스 그리기로 바꾸고 효과를 줄인다. #high 로 되돌린다.
+   #fps 를 붙이면 왼쪽 아래에 초당 화면 수(FPS)와 그래픽 처리 방식을 보여 준다(선생님 점검용). */
+var LOW_KEY = 'cw-low';
+if (/[#&?]high\b/.test(location.href)) { try { localStorage.removeItem(LOW_KEY); } catch (e) { } }
+var LOW = /[#&?]low\b/.test(location.href) || (function () { try { return localStorage.getItem(LOW_KEY) === '1'; } catch (e) { return false; } })();
+var SHOW_FPS = /[#&?]fps\b/.test(location.href);
+// 크롬이 그래픽 카드를 못 쓰고 소프트웨어로 WebGL을 흉내 내는 경우(SwiftShader 등)는 WebGL이 오히려 아주 느리다.
+var GPU = (function () {
+  try {
+    var c = document.createElement('canvas'), gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (!gl) return { name: 'WebGL 없음', soft: true };
+    var d = gl.getExtension('WEBGL_debug_renderer_info'), n = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : '';
+    return { name: n || '알 수 없음', soft: /swiftshader|software|llvmpipe|basic render|microsoft basic/i.test(n) };
+  } catch (e) { return { name: '확인 실패', soft: false }; }
+})();
+var USE_CANVAS = LOW || GPU.soft;
+
+/* ---------------- 크롬 번역(러시아어 등) ----------------
+   크롬 번역은 HTML 글자만 바꾸고, 게임 그림(캔버스) 속 글자는 못 바꾼다. 그래서
+   ① 번역 중인지 알아내고(TRX) ② 러시아어면 캔버스 글자를 아래 사전으로 바꾸고(tr)
+   ③ 한글을 쳐야 하는 곳(빈칸·타자)은 낱말 고르기로 바꿔 준다. 주소 끝 #ru 로 러시아어 그림 글자를 켤 수 있다. */
+var FORCE_RU = /[#&?]ru\b/.test(location.href);
+function TRX() { var h = document.documentElement; return FORCE_RU || /translated-(ltr|rtl)/.test(h.className) || !!document.querySelector('html.translated-ltr, html.translated-rtl'); }
+function isRU() { if (FORCE_RU) return true; var h = document.documentElement, l = (h.getAttribute('lang') || '').toLowerCase(); return TRX() && (l.indexOf('ru') === 0 || (l.indexOf('ko') !== 0 && /^ru/i.test(navigator.language || ''))); }
+var RU = {
+  '서유럽': 'Западная Европа', '동유럽': 'Восточная Европа', '베를린': 'Берлин', '베이징': 'Пекин', '서울': 'Сеул', '쿠바': 'Куба', '베트남': 'Вьетнам', '카이로': 'Каир', '반둥': 'Бандунг',
+  '철의 장막': 'Железный занавес',
+  '서베를린 비행장 활주로': 'ВПП аэродрома Западного Берлина', '기다리는 시민들': 'Жители ждут', '관제탑': 'Вышка', '1948 베를린 봉쇄 · 하늘길 보급': '1948 · Блокада Берлина · воздушный мост',
+  '구름 속으로 사라짐': 'Пропал в облаках', '빗나감': 'Мимо', '보급 완료!': 'Доставка завершена!', '시간 끝!': 'Время вышло!',
+  '창밖: 바다를 막은 배들': 'За окном: корабли блокады', '카리브해 지도 · 빨간 곳이 쿠바': 'Карибское море · Куба — красным', '전보함': 'Ящик', '본부행 전보 · 1962': 'Телеграмма в центр · 1962', '전보 완성': 'Готово', '전보 완성!': 'Телеграмма готова!',
+  '결과는 바뀌지 않아요.\n외교관은 확인된 사실만 본부에 알립니다.': 'Итог истории не изменится.\nДипломат сообщает только проверенные факты.',
+  '1962년': '1962 год', '소련': 'СССР', '핵미사일 기지': 'ядерные ракетные базы', '미국의 해상 봉쇄': 'морская блокада США', '핵전쟁의 위기': 'угроза ядерной войны', '미사일 철수 발표': 'объявлен вывод ракет',
+  '미국이 쿠바에 미사일 기지': 'США строят базы на Кубе', '핵전쟁이 일어남': 'началась ядерная война', '베를린 육로 봉쇄': 'блокада дорог в Берлин', '1948년': '1948 год', '마셜 계획': 'план Маршалла',
+  '1949 베이징 · 역사의 순간을 찍어라': '1949 · Пекин · сними исторический момент', '찰칵': 'Щёлк', '초점이 맞지 않았어요. 틀이 초록이 될 때까지 멈춰 보세요': 'Не в фокусе. Подожди, пока рамка станет зелёной',
+  '국기가 올라가는 중…': 'флаг поднимается…', '사진 3장 완성!': '3 фото готовы!', '마이크 앞에서 선포하는 사람': 'человек у микрофона', '처음 오르는 새 국기': 'новый флаг поднимается', '광장에 모인 사람들': 'люди на площади', '사진 완성!': 'Фото готовы!',
+  '1960 · 아프리카 독립 소식 취재 경쟁': '1960 · гонка за новостями Африки', '타전!': 'Передать!', '특종!': 'Сенсация!', '내가 가장 먼저 보냈어요!': 'Я отправил первым!', '부정 출발! ': 'Фальстарт! ',
+  '다음 소식을 기다리는 중…\n\n신호가 뜨기 전에 누르면\n부정 출발이에요.': 'Ждём следующую новость…\n\nНажмёшь до сигнала —\nфальстарт.',
+  '앗, 아직 소식이 없어요!\n(부정 출발 · 이번 소식은 늦게 보내져요)': 'Ой, новости ещё нет!\n(фальстарт · эта новость уйдёт позже)',
+  '국기는 독립하던 1960년 무렵의 모양이에요.\n늦게 보내도 독립은 그대로 이루어져요.': 'Флаги — как в 1960 году.\nДаже если опоздаешь, независимость всё равно наступит.',
+  '아프리카의 해!': 'Год Африки!', '나(외교관)': 'Я (дипломат)', '런던 기자': 'Журналист из Лондона', '파리 기자': 'Журналист из Парижа', '모스크바 기자': 'Журналист из Москвы',
+  '프랑스': 'Франции', '영국': 'Великобритании', '벨기에': 'Бельгии', '영국·이탈리아': 'Великобритании и Италии',
+  '카메룬': 'Камерун', '토고': 'Того', '마다가스카르': 'Мадагаскар', '콩고(레오폴드빌)': 'Конго (Леопольдвиль)', '소말리아': 'Сомали', '다호메이': 'Дагомея', '니제르': 'Нигер', '오트볼타': 'Верхняя Вольта',
+  '코트디부아르': "Кот-д'Ивуар", '차드': 'Чад', '중앙아프리카 공화국': 'ЦАР', '콩고(브라자빌)': 'Конго (Браззавиль)', '가봉': 'Габон', '세네갈': 'Сенегал', '말리': 'Мали', '나이지리아': 'Нигерия', '모리타니': 'Мавритания',
+  '지금의 콩고 민주 공화국': 'ныне ДР Конго', '지금의 베냉': 'ныне Бенин', '지금의 부르키나파소': 'ныне Буркина-Фасо', '지금의 콩고 공화국': 'ныне Республика Конго',
+  '독립 때 국기에는 별이 없었어요.': 'На флаге при независимости не было звезды.', '독립 때는 파란 바탕에 노란 별이 있는 국기였어요.': 'При независимости флаг был синим с жёлтыми звёздами.',
+  '영국령과 이탈리아 신탁 통치령이 합쳐져 독립했어요.': 'Британская и итальянская части объединились.', '6월에 말리 연방으로 함께 독립했다가 8월 20일에 따로 나왔어요.': 'В июне — в Федерации Мали, 20 августа вышел из неё.',
+  '독립 때 국기 가운데에는 검은 사람 모양(카나가)이 있었어요.': 'В центре флага была чёрная фигура человека (канага).', '독립 때 국기에는 위아래 빨간 줄이 없었어요.': 'На флаге не было красных полос сверху и снизу.'
+};
+var RU_MON = ['', 'январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+var RU_PAT = [
+  [/^보급품 (\d+) \/ (\d+)$/, 'Грузы $1 / $2'], [/^바람 (\S+) (\d+)$/, 'Ветер $1 $2'], [/^보급품 (\d+)개를 비행장에 전달했어요$/, 'Доставлено на аэродром: $1'],
+  [/^확인된 사실 (\d+) \/ (\d+)$/, 'Факты $1 / $2'], [/^확인된 사실 (\d+) \/ (\d+)   잘못 받음 (\d+)$/, 'Факты $1 / $2   Ошибки $3'],
+  [/^사실 (\d+)개 · 잘못 받은 정보 (\d+)개$/, 'Фактов: $1 · ошибок: $2'], [/^역사의 순간을 (\d+)장 찍었어요$/, 'Снято кадров: $1'],
+  [/^(\d+)월$/, function (m, a) { return RU_MON[+a] || m; }], [/^독립 소식 (\d+) \/ (\d+)$/, 'Новость $1 / $2'], [/^특종 (\d+)개$/, 'Сенсаций: $1'], [/^(\d+)등$/, '$1-е место'],
+  [/^1960년 (\d+)월 (\d+)일 독립$/, function (m, a, b) { return 'Независимость: ' + b + ' ' + (RU_MON[+a] || a) + ' 1960'; }],
+  [/^1960년 한 해에 17개국이 독립했어요 · 특종 (\d+)개$/, 'В 1960 году независимыми стали 17 стран · сенсаций: $1'],
+  [/^속보: (\d+)월 (\d+)일, 아프리카에서 새 나라가 독립!$/, function (m, a, b) { return 'Срочно: ' + b + ' ' + (RU_MON[+a] || a) + ' — в Африке новая независимая страна!'; }],
+  [/^(.+)가 먼저 보냈어요\.$/, function (m, a) { return (RU[a] || a) + ' отправил первым.'; }], [/^  \(나 ([\d.]+)초\)$/, '  (я: $1 с)'],
+  [/^(.+)의 지배에서 벗어남$/, function (m, a) { return 'Освободилась от власти ' + (RU[a] || a); }], [/^\((.+)\)$/, function (m, a) { return '(' + (RU[a] || a) + ')'; }],
+  [/^확인되지 않은 정보!\n"(.+)"$/, function (m, a) { return 'Непроверенная информация!\n"' + (RU[a] || a) + '"'; }],
+  [/^찍을 장면 (\d)\/3 : (.+)$/, function (m, a, b) { return 'Кадр ' + a + '/3: ' + (RU[b] || b); }],
+  [/^· (.+)$/, function (m, a) { return '· ' + (RU[a] || a); }]
+];
+// 캔버스 글자 번역: 러시아어 모드가 아니면 그대로
+function tr(s) {
+  if (!isRU() || s == null) return s; s = String(s);
+  if (RU[s]) return RU[s];
+  if (s.indexOf('\n') > -1 && !RU[s]) { var ls = s.split('\n'); if (ls.length > 1 && ls.every(function (l) { return /^· /.test(l) || !l; })) return ls.map(tr).join('\n'); }
+  for (var i = 0; i < RU_PAT.length; i++) if (RU_PAT[i][0].test(s)) return s.replace(RU_PAT[i][0], RU_PAT[i][1]);
+  return s;
+}
 
 /* ---------------- 작은 도구 ---------------- */
 function rnd(seed) { var s = seed % 2147483647; if (s <= 0) s += 2147483646; return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; }; }
@@ -181,7 +255,7 @@ var SKIN = ['#f1c8a0', '#f1c8a0', '#e6b088', '#d9a273', '#b27a4e', '#6e4529'];
 function dipFrame(dir, f, era) {
   era = era || 0;
   var c = mk(14, 18), x = c.getContext('2d'), o = 1;
-  var sk = '#f1c29a', coat = ['#2f3550', '#4a4f5e', '#26304a'][era], coatL = ['#46507a', '#666c80', '#3a4670'][era], pants = '#22263a', hc = era === 2 ? '#a0a0a8' : '#3a2a1d';
+  var sk = '#f1c29a', coat = ['#2f3550', '#4a4f5e', '#26304a', '#2a2d3a'][era], coatL = ['#46507a', '#666c80', '#3a4670', '#4a4e60'][era], pants = '#22263a', hc = era === 3 ? '#ececf2' : era === 2 ? '#a0a0a8' : '#3a2a1d';
   var la = f === 1 ? 1 : 0, lb = f === 2 ? 1 : 0;
   // 다리
   R(x, pants, o + 3, 12, 2, 3 + la); R(x, pants, o + 7, 12, 2, 3 + lb);
@@ -199,7 +273,7 @@ function dipFrame(dir, f, era) {
   if (dir === 's') { R(x, '#1b1626', o + 7, 4); R(x, hc, o + 3, 3, 2, 3); }
   if (era === 0) { R(x, '#2b2b3a', o + 1, 2, 10, 1); R(x, '#2b2b3a', o + 3, 0, 6, 2); R(x, '#d23c3c', o + 3, 1, 6, 1); }   // 1940년대: 중절모
   else { R(x, hc, o + 3, 1, 6, 2); R(x, hc, o + 2, 2, 1, 3); R(x, hc, o + 9, 2, 1, 3); if (era === 1) R(x, shade(hc, 1.6), o + 4, 1, 2, 1); }   // 1950년대: 모자 없이 단정한 머리
-  if (era === 2 && dir !== 'u') { if (dir === 'd') { R(x, '#1b1626', o + 3, 4, 3, 1); R(x, '#1b1626', o + 6, 4, 3, 1); } else R(x, '#1b1626', o + 6, 4, 3, 1); }   // 1960년대: 회색 머리·안경
+  if (era >= 2 && dir !== 'u') { if (dir === 'd') { R(x, '#1b1626', o + 3, 4, 3, 1); R(x, '#1b1626', o + 6, 4, 3, 1); } else R(x, '#1b1626', o + 6, 4, 3, 1); }   // 1960년대: 회색 머리·안경
   return outline(c);
 }
 function boatFrame(f) {
@@ -368,7 +442,7 @@ function cloudCanvas(seed) {
 }
 
 function drawDip(c, era) { var x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); ['d', 'u', 's'].forEach(function (dr, i) { for (var f = 0; f < 3; f++) x.drawImage(dipFrame(dr, f, era), (i * 3 + f) * 14, 0); }); }
-function eraOf(yr) { var e = 0; while (e < D.eras.length - 1 && yr > D.eras[e].to) e++; return e; }
+function eraOf(yr) { var e = 0; while (e < FINAL - 1 && yr > D.eras[e].to) e++; return e; }   // 마지막(귀환) 모습은 연도로 고르지 않는다
 
 /* ---------------- 지도 장면 ---------------- */
 var MAP = null;
@@ -397,18 +471,19 @@ class MapScene extends Phaser.Scene {
     var r = rnd(7); this.clouds = [];
     for (var k = 0; k < 9; k++) {
       var key = 'cloud' + (k % 3), cx = r() * MW, cy = 20 + r() * (MH - 60), sc = 1 + r() * 0.8;
-      var cps = [-MW, 0, MW].map(function (ox) { return { ox: ox, sh: self.add.image(cx + ox + 14, cy + 22, key).setScale(sc).setTint(0x0a1830).setAlpha(0.16).setDepth(4), cl: self.add.image(cx + ox, cy, key).setScale(sc).setAlpha(0.72).setDepth(30) }; });
+      var cps = [-MW, 0, MW].map(function (ox) { return { ox: ox, sh: self.add.image(cx + ox + 14, cy + 22, key).setScale(sc).setTint(0x0a1830).setAlpha(0.16).setDepth(4).setVisible(webgl), cl: self.add.image(cx + ox, cy, key).setScale(sc).setAlpha(0.72).setDepth(30) }; });   // 캔버스 그리기에서는 색 입히기(tint)가 안 돼 그림자를 숨긴다
       this.clouds.push({ x: cx, cps: cps, v: 4 + r() * 5 });
     }
     // 철의 장막(2번 퀘스트 뒤에 나타남)
     this.curtain = this.add.graphics().setDepth(32).setAlpha(0);
     // 동서 진영 경계(뤼베크 → 동서독 경계 → 체코·오스트리아 국경 → 트리에스테), 대략적인 선
     var CUR = [[10.9, 54.0], [10.6, 52.4], [10.0, 51.0], [11.9, 50.3], [13.8, 48.8], [16.9, 48.6], [16.4, 46.6], [13.8, 45.7]].map(function (c) { return P(c[0], c[1]); });
+    // 빛 번짐 대신 굵고 옅은 선을 먼저 깔아 둔다(가벼움)
+    this.curtain.lineStyle(7, 0xff4040, 0.12).strokePoints(CUR); this.curtain.lineStyle(4, 0xff4040, 0.22).strokePoints(CUR);
     for (var ci2 = 0; ci2 < CUR.length - 1; ci2++) { var a = CUR[ci2], b = CUR[ci2 + 1], seg = Math.hypot(b.x - a.x, b.y - a.y);
       for (var t = 0; t < seg; t += 4) { var u = t / seg, v = Math.min(1, (t + 2.5) / seg); this.curtain.lineStyle(2, 0xff4a4a, 1).lineBetween(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.x + (b.x - a.x) * v, a.y + (b.y - a.y) * v); } }
     var cl0 = P(8.6, 47.6);
-    this.curtainLbl = this.add.text(cl0.x, cl0.y, '철의 장막', { fontFamily: 'Galmuri11', fontSize: '11px', color: '#ffd0d0', stroke: '#2a0a0a', strokeThickness: 3 }).setOrigin(1, 0.5).setDepth(33).setAlpha(0);
-    if (webgl) this.curtain.postFX.addGlow(0xff4040, 3, 0, false, 0.1, 8);
+    this.curtainLbl = this.add.text(cl0.x, cl0.y, tr('철의 장막'), { fontFamily: 'Galmuri11', fontSize: '11px', color: '#ffd0d0', stroke: '#2a0a0a', strokeThickness: 3 }).setOrigin(1, 0.5).setDepth(33).setAlpha(0);
     // 도시
     this.cities = D.quests.map(function (q, i) {
       var p = P(q.lon, q.lat);
@@ -417,7 +492,7 @@ class MapScene extends Phaser.Scene {
       [-MW, 0, MW].forEach(function (ox) {   // 지도 복사본마다 같은 표시를 둔다
         rings.push(self.add.circle(p.x + ox, p.y, 6).setStrokeStyle(1, 0xffd34a, 1).setDepth(7).setAlpha(0));
         icons.push(self.add.image(p.x + ox, p.y, 'lock').setDepth(8));
-        lbls.push(self.add.text(p.x + ox + L[0], p.y + L[1], NUMS[i] + ' ' + q.city, { fontFamily: 'Galmuri11', fontSize: '11px', color: '#c9c9d6', stroke: '#141222', strokeThickness: 3 }).setOrigin(L[2], L[3]).setDepth(31));
+        lbls.push(self.add.text(p.x + ox + L[0], p.y + L[1], NUMS[i] + ' ' + tr(q.city), { fontFamily: 'Galmuri11', fontSize: '11px', color: '#c9c9d6', stroke: '#141222', strokeThickness: 3 }).setOrigin(L[2], L[3]).setDepth(31));
       });
       return { q: q, x: p.x, y: p.y, rings: rings, icons: icons, lbls: lbls, glows: [] };
     });
@@ -428,14 +503,14 @@ class MapScene extends Phaser.Scene {
     if (S.px) { this.player.setPosition(S.px, S.py); }
     this.dir = 'd'; this.target = null; this.lastStep = 0; this.lastFx = 0; this.onWater = null;
     var cam = this.cameras.main; cam.setBounds(-MW, 0, MW * 3, MH); cam.setRoundPixels(true); cam.startFollow(this.player, true, 0.12, 0.12);
-    if (webgl) cam.postFX.addVignette(0.5, 0.5, 0.92, 0.32);
-    this.light = this.add.rectangle(0, 0, VW, VH, 0xcfe0ff).setOrigin(0).setScrollFactor(0).setDepth(50).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    if (!LOW) addVig(this, 0.32, true, 55);
+    this.light =this.add.rectangle(0, 0, VW, VH, 0xcfe0ff).setOrigin(0).setScrollFactor(0).setDepth(50).setBlendMode(Phaser.BlendModes.MULTIPLY);
     // 화면 밖 목표 안내 화살표
     this.arrow = this.add.image(0, 0, 'arrow').setScrollFactor(0).setDepth(60).setVisible(false);
     this.arrowLbl = this.add.text(0, 0, '', { fontFamily: 'Galmuri11', fontSize: '11px', color: '#ffd34a', stroke: '#141222', strokeThickness: 3 }).setScrollFactor(0).setDepth(60).setOrigin(0.5).setVisible(false);
     // 반짝이는 바다
     this.sparks = [];
-    this.time.addEvent({ delay: 90, loop: true, callback: function () { self.twinkle(); } });
+    this.time.addEvent({ delay: LOW ? 360 : 90, loop: true, callback: function () { self.twinkle(); } });
     // 입력
     this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D', false);
     this.input.on('pointerdown', function (p) { if (UI.busy || !UI.playing) return; self.target = { x: p.worldX, y: p.worldY }; });
@@ -463,16 +538,22 @@ class MapScene extends Phaser.Scene {
       if (c.state === st) return; c.state = st;
       c.icons.forEach(function (ic) { ic.setTexture(st === 'done' ? 'done' : st === 'active' ? 'beacon' : 'lock'); });
       c.lbls.forEach(function (lb) { lb.setColor(st === 'lock' ? '#9a9aae' : st === 'done' ? '#c8f0d0' : '#ffd34a').setFontStyle(st === 'active' ? 'bold' : ''); });
-      self.tweens.killTweensOf(c.icons.concat(c.rings));
+      self.tweens.killTweensOf(c.icons.concat(c.rings, c.glows));
       c.icons.forEach(function (ic) { ic.setScale(1).setY(c.y); }); c.rings.forEach(function (rg) { rg.setAlpha(0); });
-      c.glows.forEach(function (g, k) { c.icons[k].postFX.remove(g); }); c.glows = [];
+      c.glows.forEach(function (g) { g.destroy(); }); c.glows = [];
       if (st === 'active') {
-        if (webgl) c.glows = c.icons.map(function (ic) { return ic.postFX.addGlow(0xffd34a, 4, 0, false, 0.1, 10); });
+        c.glows = c.icons.map(function (ic) { return glowAt(self, ic.x, c.y, '255,211,74', 34, 0.75, 7.5); });
+        self.tweens.add({ targets: c.glows, alpha: 0.35, duration: 650, yoyo: true, repeat: -1 });
         self.tweens.add({ targets: c.icons, y: c.y - 2, duration: 500, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [2] });
         self.tweens.add({ targets: c.rings, scale: { from: 0.6, to: 2.6 }, alpha: { from: 0.9, to: 0 }, duration: 1300, repeat: -1 });
       }
     });
     if (focus && S.idx < NQ) this.focusCity(S.idx);
+  }
+  // 크롬 번역을 켜고 끌 때 지도 위 도시 이름을 다시 쓴다
+  relabel() {
+    this.cities.forEach(function (c, i) { c.lbls.forEach(function (lb) { lb.setText(NUMS[i] + ' ' + tr(c.q.city)); }); });
+    this.curtainLbl.setText(tr('철의 장막'));
   }
   focusCity(i) {
     var c0 = this.cities[i], cam = this.cameras.main, self = this;
@@ -536,7 +617,7 @@ class MapScene extends Phaser.Scene {
         var ex = cx + Math.cos(ang) * (VW / 2 - 18), ey = cy + Math.sin(ang) * (VH / 2 - 18);
         ex = Phaser.Math.Clamp(ex, 16, VW - 16); ey = Phaser.Math.Clamp(ey, 40, VH - 16);
         this.arrow.setVisible(true).setPosition(ex, ey).setRotation(ang + Math.PI / 2);
-        this.arrowLbl.setVisible(true).setText(c.q.city).setPosition(Phaser.Math.Clamp(ex - Math.cos(ang) * 16, 30, VW - 30), Phaser.Math.Clamp(ey - Math.sin(ang) * 14, 44, VH - 12));
+        this.arrowLbl.setVisible(true).setText(tr(c.q.city)).setPosition(Phaser.Math.Clamp(ex - Math.cos(ang) * 16, 30, VW - 30), Phaser.Math.Clamp(ey - Math.sin(ang) * 14, 44, VH - 12));
       } else { this.arrow.setVisible(false); this.arrowLbl.setVisible(false); }
     } else { this.arrow.setVisible(false); this.arrowLbl.setVisible(false); }
     if (!UI.playing && this.frozen && !UI.busy) { var cam = this.cameras.main; cam.stopFollow(); cam.scrollX = (Math.sin(time / 9000) * 0.5 + 0.5) * (MW - VW); cam.scrollY = 60; }
@@ -547,7 +628,37 @@ class MapScene extends Phaser.Scene {
    미니게임은 게임 화면을 2배(960x540)로 키워서 그린다. 좌표는 예전처럼 480x270 기준으로 쓰고
    카메라를 2배로 확대하므로, 그림은 2배 촘촘한 캔버스(big)에 그려 반으로 줄여(pic) 붙인다. */
 var HD = 2;
-function txt(scene, x, y, s, size, col, o) { return scene.add.text(x, y, s, Object.assign({ fontFamily: 'Galmuri11', fontSize: (size || 11) + 'px', color: col || '#ffffff', stroke: '#141222', strokeThickness: 3, resolution: HD }, o || {})); }
+function txt(scene, x, y, s, size, col, o) {
+  var t = scene.add.text(x, y, tr(s), Object.assign({ fontFamily: 'Galmuri11', fontSize: (size || 11) + 'px', color: col || '#ffffff', stroke: '#141222', strokeThickness: 3, resolution: HD }, o || {}));
+  var st = t.setText; t.setText = function (v) { return st.call(this, tr(v)); };   // 러시아어 모드면 바뀌는 글자도 번역
+  return t;
+}
+/* 빛 번짐·화면 가장자리 어둡게: 예전에는 Phaser 효과(postFX)를 썼는데, 효과 하나마다 화면 전체를 한 번 더 그려서
+   그래픽 성능이 낮은 노트북에서 크게 느려졌다(비행장 미니게임에 12개). 미리 그린 그림 한 장으로 바꾼다. */
+function softTex(scene, key, rgb) {
+  if (!scene.textures.exists(key)) {
+    var s = 64, c = mk(s, s), x = c.getContext('2d'), g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    g.addColorStop(0, 'rgba(' + rgb + ',1)'); g.addColorStop(0.28, 'rgba(' + rgb + ',.5)'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    x.fillStyle = g; x.fillRect(0, 0, s, s);
+    scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+  return key;
+}
+function glowAt(scene, x, y, rgb, size, alpha, depth) {
+  return scene.add.image(x, y, softTex(scene, 'glow_' + rgb.replace(/,/g, '_'), rgb)).setDisplaySize(size, size).setBlendMode(Phaser.BlendModes.ADD).setAlpha(alpha == null ? 0.8 : alpha).setDepth(depth || 0);
+}
+function addVig(scene, strength, fixed, depth) {
+  var key = 'vig' + Math.round(strength * 100);
+  if (!scene.textures.exists(key)) {
+    var w = 320, h = 180, c = mk(w, h), x = c.getContext('2d'), g = x.createRadialGradient(w / 2, h / 2, h * 0.32, w / 2, h / 2, w * 0.62);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + Math.min(0.85, strength * 1.9).toFixed(2) + ')');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    scene.textures.addCanvas(key, c).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+  var im = scene.add.image(VW / 2, VH / 2, key).setDisplaySize(VW, VH).setDepth(depth || 90);
+  if (fixed) im.setScrollFactor(0);
+  return im;
+}
 function hdCam(scene) { var cam = scene.cameras.main; cam.setZoom(HD); cam.centerOn(VW / 2, VH / 2); return cam; }
 // w x h(화면 좌표) 크기의 2배 캔버스. 0.5 단위로 그리면 실제 1픽셀이 된다.
 function big(w, h, fn) { var c = mk(w * HD, h * HD), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.scale(HD, HD); fn(x, c); return c; }
@@ -708,12 +819,12 @@ class Airlift extends Phaser.Scene {
       people.forEach(function (p) { putPerson(x, p.o, p.x, p.y, p.s); });
     });
     pic(this, 0, 0, 'alBg').setOrigin(0);
-    var sun = this.add.circle(408, 78, 15, 0xfff1c0).setAlpha(0.9); if (webgl) sun.postFX.addGlow(0xffe0a0, 6, 0, false, 0.1, 12);
+    glowAt(this, 408, 78, '255,224,160', 70, 0.55, 0); this.add.circle(408, 78, 15, 0xfff1c0).setAlpha(0.9);
     txt(this, (RW0 + RW1) / 2, 256, '서베를린 비행장 활주로', 11, '#ffd34a').setOrigin(0.5);
     txt(this, 78, 256, '기다리는 시민들', 10, '#f4eedd').setOrigin(0.5);
     txt(this, 455, 256, '관제탑', 10, '#f4eedd').setOrigin(0.5);
     txt(this, VW / 2, 10, '1948 베를린 봉쇄 · 하늘길 보급', 11, '#f4eedd').setOrigin(0.5, 0).setDepth(50);
-    for (var l = 0; l < 10; l++) { var lt = this.add.rectangle(RW0 + 4 + l * (RW1 - RW0 - 8) / 9, 237.5, 2, 2, 0xff5050); this.tweens.add({ targets: lt, alpha: 0.2, duration: 400, yoyo: true, repeat: -1, delay: l * 120, ease: 'Stepped' }); if (webgl) lt.postFX.addGlow(0xff4040, 3, 0, false, 0.1, 6); }
+    for (var l = 0; l < 10; l++) { var lx = RW0 + 4 + l * (RW1 - RW0 - 8) / 9, lt = this.add.rectangle(lx, 237.5, 2, 2, 0xff5050), lg = glowAt(this, lx, 237.5, '255,64,64', 12, 0.9, 1); this.tweens.add({ targets: [lt, lg], alpha: 0.2, duration: 400, yoyo: true, repeat: -1, delay: l * 120, ease: 'Stepped' }); }
     // 수송기(옆모습, 프로펠러 넷)
     addBig(this, 'plane2', 60, 22, function (x) {
       x.fillStyle = grad(x, 0, 6, 0, 15, [[0, '#f2f4f8'], [0.5, '#c4c9d4'], [1, '#8e95a3']]);
@@ -751,7 +862,7 @@ class Airlift extends Phaser.Scene {
     this.wind = txt(this, VW - 10, 8, '', 11, '#f4eedd').setOrigin(1, 0).setDepth(50);
     this.st = ctrl(this);
     showTip(TT('← → 수송기 이동 · <b>Space</b>/화면 톡 = 떨어뜨리기 · <b>구름 4개</b>를 피해 <b>초록 표시</b>가 활주로 안일 때!', '화면을 <b>좌우로 끌어</b> 수송기 이동 · 화면 <b>톡</b> = 떨어뜨리기 · <b>구름</b>을 피해 <b>초록 표시</b>가 활주로 안일 때!'));
-    if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.95, 0.25);
+    if (!LOW) addVig(this, 0.25);
   }
   windAt(t) { return Math.sin(t * 0.16) * 7; }
   predict() {
@@ -872,7 +983,7 @@ class Telegram extends Phaser.Scene {
     txt(this, 96, 236, '결과는 바뀌지 않아요.\n외교관은 확인된 사실만 본부에 알립니다.', 10, '#f4eedd', { lineSpacing: 2 }).setDepth(50);
     this.st = ctrl(this);
     showTip(TT('← → 또는 마우스로 전보함을 움직여 <b>사실인 낱말</b>만 받으세요 · 6개를 모으면 전보 완성!', '화면을 <b>좌우로 끌어</b> 전보함을 움직여 <b>사실인 낱말</b>만 받으세요 · 6개를 모으면 전보 완성!'));
-    if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.9, 0.35);
+    if (!LOW) addVig(this, 0.35);
   }
   newSlip() {
     var good = D.telegram.good.filter(function (w) { return this.got.indexOf(w) < 0; }, this), isGood = Math.random() < 0.6 && good.length, w = isGood ? good[(Math.random() * good.length) | 0] : D.telegram.bad[(Math.random() * D.telegram.bad.length) | 0];
@@ -1020,7 +1131,7 @@ class Photo extends Phaser.Scene {
     });
     this.input.on('pointerup', function (p) { if (self.btnHit) { self.btnHit = false; return; } if (!p.wasTouch && self.time.now - self.downAt < 260) self.tap = true; });
     showTip(TT('← ↑ ↓ → 또는 마우스로 사진기를 움직여요 · 틀이 <b>초록</b>이 되면 <b>Space</b>/클릭 = 찰칵!', '화면을 <b>손가락으로 끌어</b> 사진기를 움직여요 · 틀이 <b>초록</b>이 되면 오른쪽 아래 <b>찰칵</b> 버튼!'));
-    if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.95, 0.3);
+    if (!LOW) addVig(this, 0.3, false, 78);
   }
   raiseFlag() {
     if (this.raising) return; this.raising = true; var self = this;
@@ -1188,7 +1299,7 @@ class Africa extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('SPACE,ENTER', false);
     this.input.on('pointerdown', function () { self.hit = true; });
     showTip(TT('"<b>타전!</b>" 신호가 뜨면 누구보다 빨리 <b>Space</b>! 다른 나라 기자보다 먼저 보내면 <b>특종</b>', '"<b>타전!</b>" 신호가 뜨면 누구보다 빨리 <b>화면을 톡</b>! 다른 나라 기자보다 먼저 보내면 <b>특종</b>'));
-    if (webgl) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.98, 0.25);
+    if (!LOW) addVig(this, 0.25);
     this.next();
   }
   pin(i, on) {
@@ -1238,7 +1349,7 @@ class Africa extends Phaser.Scene {
     this.state = 'card'; this.cardAt = this.time.now;
     this.big.setText(win ? '특종!' : rank + '등').setColor(win ? '#ffd34a' : '#f4eedd').setAlpha(1);
     var first = all[0].k === -1 ? '내가 가장 먼저 보냈어요!' : D.rivals[all[0].k].name + '가 먼저 보냈어요.';
-    this.sub.setText((this.early ? '부정 출발! ' : '') + first + (isFinite(myT) ? '  (나 ' + myT.toFixed(2) + '초)' : ''));
+    this.sub.setText((this.early ? tr('부정 출발! ') : '') + tr(first) + (isFinite(myT) ? tr('  (나 ' + myT.toFixed(2) + '초)') : ''));
     if (win) { SFX.ok(); var me = this.crew[0]; this.tweens.add({ targets: me.p, y: 246, duration: 120, yoyo: true, repeat: 1 }); } else tone(330, 0.1, 'triangle', 0.04);
     this.pin(this.i);
     this.cFlag.setTexture('afF' + this.i);
@@ -1306,10 +1417,12 @@ var UI = window.CWUI = {
         var L = lines[i], who = L.who;
         UI.cut(who);
         if (who === 'note') { $('dlgFace').classList.remove('hidden'); drawFace($('dlgFace'), who); } else $('dlgFace').classList.add('hidden');
-        $('dlgName').textContent = who === 'note' ? '기록 메모' : D.npcs[who].name; $('dlgName').className = who === 'note' ? 'note' : who === 'hero' ? 'hero' : '';
+        $('dlgName').textContent = who === 'note' ? '기록 메모' : who === 'hero' ? '나(' + ['신입 외교관', '외교관 8년 차', '선임 외교관', '선임 외교관 · 경력 19년'][UI.era || 0] + ')' : D.npcs[who].name; $('dlgName').className = who === 'note' ? 'note' : who === 'hero' ? 'hero' : '';
         full = L.t; var n = 0, el = $('dlgText'); el.textContent = '';
         var lk = $('dlgLink'); if (link && i === lines.length - 1) { lk.textContent = link.t + ' ↗'; lk.href = link.href; lk.classList.remove('hidden'); } else lk.classList.add('hidden');
-        clearInterval(typing);
+        clearInterval(typing); typing = null;
+        // 크롬 번역 중에는 한 글자씩 쓰면 번역기가 매번 다시 번역해 글자가 뒤죽박죽이 된다 → 한 번에 보여 준다
+        if (TRX()) { el.textContent = full; return; }
         typing = setInterval(function () { n += 1; el.textContent = full.slice(0, n); if (n % 2) SFX.tick(); if (n >= full.length) { clearInterval(typing); typing = null; } }, 24);
       }
       function next(e) {
@@ -1422,7 +1535,7 @@ var UI = window.CWUI = {
   // 반둥 회의록: 1950년대 타자기. 입력칸 하나를 계속 쓰고(휴대폰 키보드가 닫히지 않게), 칠 때마다 타자 소리·글쇠·활자대가 움직인다.
   typing: function () {
     return new Promise(function (done) {
-      var w = $('typing'), box = $('twBox'), L = D.typing, i = 0, skip = 0, t0 = Date.now(), prevW = '', prevAt = 0, lastLen = 0;
+      var w = $('typing'), box = $('twBox'), L = D.typing, i = 0, skip = 0, t0 = Date.now(), lastLen = 0, composing = false, commitT = null, tiles = TRX();
       var vv = window.visualViewport, h0 = Math.max(window.innerHeight, vv ? vv.height : 0);
       function norm(v) { return String(v).replace(/[\s·.,]/g, ''); }
       function fit() {
@@ -1435,14 +1548,17 @@ var UI = window.CWUI = {
       w.classList.remove('hidden'); UI.busy = true;
       var ROWS = ['ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ', 'ㅁㄴㅇㄹㅎㅗㅓㅏㅣ', 'ㅋㅌㅊㅍㅠㅜㅡ'];
       box.innerHTML = '<div class="twh"><b>1955 반둥 · 아시아·아프리카 회의 회의록</b><span id="twCnt"></span></div>' +
-        '<div class="tmach" id="twMach">' +
+        '<div class="tmach notranslate" id="twMach" translate="no">' +
         '<div class="tpaperw"><div class="tpaper" id="twP"></div></div>' +
         '<div class="troller"><span class="tknob l"></span><i></i><span class="tknob r"></span><b class="tlever" id="twLever"></b></div>' +
         '<div class="tbody"><div class="tbars" id="twBars">' + Array(13).join('<i></i>') + '</div><span class="tbrand">ROYAL-1955 (가상)</span>' +
         '<div class="tkeys" id="twKeys">' + ROWS.map(function (r, n) { return '<div class="tkrow" style="padding-left:' + (n * 14) + 'px">' + r.split('').map(function (k) { return '<span class="tk">' + k + '</span>'; }).join('') + '</div>'; }).join('') +
         '<div class="tkrow"><span class="tk sp"></span></div></div></div></div>' +
         '<div class="twi" id="twRow"><input class="inp" id="twIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="회의록 낱말 치기"><button class="btn ghost" type="button" id="twSkip">넘기기</button></div>' +
-        '<p class="note" id="twMsg">노란 낱말을 그대로 치세요. 띄어쓰기는 틀려도 괜찮아요. 다 치면 "땡!" 하고 다음 줄로 넘어가요.</p><div class="actions hidden" id="twEnd"><button class="btn" type="button" id="twGo">계속 ▶</button></div>';
+        '<div class="twtiles hidden notranslate" id="twTiles" translate="no"></div>' +
+        '<p class="note" id="twMsg">노란 낱말을 그대로 치세요. 띄어쓰기는 틀려도 괜찮아요. 다 치면 "땡!" 하고 다음 줄로 넘어가요.</p>' +
+        '<p class="note"><button class="btn ghost" type="button" id="twMode" style="min-height:34px;font-size:13px;padding:2px 10px">' + (tiles ? '키보드로 치기' : '글자 카드로 치기(한글 자판이 어려우면)') + '</button></p>' +
+        '<div class="actions hidden" id="twEnd"><button class="btn" type="button" id="twGo">계속 ▶</button></div>';
       var inp = $('twIn'), keys = box.querySelectorAll('#twKeys .tk'), bars = box.querySelectorAll('#twBars i'), paper = $('twP'), done_ = [];
       function line(cur, val) {
         var m = /^(.*)\[(.+?)\](.*)$/.exec(cur.s), typed = val || '', rest = cur.w.slice(Math.min(cur.w.length, typed.length));
@@ -1453,8 +1569,8 @@ var UI = window.CWUI = {
         $('twCnt').textContent = cur ? (i + 1) + ' / ' + L.length : '완성';
         paper.innerHTML = done_.map(function (l) { return '<p class="done">' + esc(l) + '</p>'; }).join('') + (cur ? line(cur, inp.value) : '<p class="fin">— 회의록 완성 —</p>');
         paper.style.transform = 'translateY(' + (-Math.max(0, done_.length - 2) * 30) + 'px)';
-        if (cur) { inp.placeholder = '노란 낱말: ' + cur.w; fit(); return; }
-        inp.blur(); $('twRow').classList.add('hidden'); $('twMsg').classList.add('hidden'); $('twEnd').classList.remove('hidden');
+        if (cur) { inp.placeholder = '노란 낱말: ' + cur.w; drawTiles(cur); fit(); return; }
+        inp.blur(); $('twRow').classList.add('hidden'); $('twMsg').classList.add('hidden'); $('twTiles').classList.add('hidden'); $('twMode').parentNode.classList.add('hidden'); $('twEnd').classList.remove('hidden');
         SFX.fanfare();
         S.mini.typing = { done: L.length - skip, total: L.length, sec: Math.round((Date.now() - t0) / 1000) }; save();
         $('twGo').onclick = function () {
@@ -1474,28 +1590,70 @@ var UI = window.CWUI = {
       function next(ok) {
         var cur = L[i]; if (!cur) return;
         if (!ok) skip++;
-        done_.push(cur.s.replace(/[\[\]]/g, '')); prevW = cur.w; prevAt = Date.now(); i++; lastLen = 0;
+        clearTimeout(commitT); commitT = null;
+        done_.push(cur.s.replace(/[\[\]]/g, '')); i++; lastLen = 0;
         SFX.bell(); setTimeout(SFX.ret, 260);
         var lv = $('twLever'); lv.classList.remove('pull'); void lv.offsetWidth; lv.classList.add('pull');
         $('twMsg').textContent = ok ? '땡! 다음 줄로 넘어가요.' : '이 줄은 넘겼어요.';
-        setTimeout(function () { inp.value = ''; draw(); }, 0);
+        inp.value = ''; draw();
       }
-      function stray() { var v = inp.value; if (v && Date.now() - prevAt < 800 && norm(prevW).slice(-norm(v).length) === norm(v)) { inp.value = ''; draw(); return true; } return false; }
+      /* 한글 입력(조합) 처리
+         예전: 마지막 글자를 '조합하는 중'에 정답으로 보고 입력칸을 비워서, 아직 끝나지 않은 글자가 다음 줄에 다시 들어가
+         "국국"처럼 겹쳐 쳐졌다. 이제는 조합이 끝난 뒤(compositionend)에만 정답을 확인한다.
+         조합 중에 정답과 같아지면 잠깐 기다렸다가 입력칸에서 잠시 손을 떼게 해(blur) 글자를 확정한다. */
+      function matches() { var cur = L[i]; return !!cur && norm(inp.value) === norm(cur.w); }
+      function check() { if (matches()) { next(true); return true; } return false; }
+      function commitSoon() {
+        clearTimeout(commitT);
+        commitT = setTimeout(function () {
+          commitT = null;
+          if (!composing || !matches()) return;
+          if (TOUCH) { $('twMsg').textContent = '다 쳤어요! 띄어쓰기(Space)나 완료를 누르면 다음 줄로 넘어가요.'; return; }
+          inp.blur(); setTimeout(function () { composing = false; inp.focus(); check(); }, 0);   // blur 하면 조합 중인 글자가 확정된다
+        }, 350);
+      }
+      inp.addEventListener('compositionstart', function () { composing = true; });
+      inp.addEventListener('compositionend', function () { composing = false; setTimeout(function () { if (!check()) draw(); }, 0); });
       inp.addEventListener('input', function (e) {
-        if (stray()) return;
         var len = inp.value.length, back = (e.inputType || '').indexOf('delete') === 0;
         strike(back || len < lastLen); lastLen = len;
-        var cur = L[i]; if (cur && norm(inp.value) === norm(cur.w)) { next(true); return; }
+        if (e.isComposing || composing) { draw(); if (matches()) commitSoon(); return; }
+        if (check()) return;
         draw();
       });
-      inp.addEventListener('compositionend', function () { setTimeout(stray, 0); });
-      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var cur = L[i]; if (cur && norm(inp.value) !== norm(cur.w)) { SFX.bad(); $('twMsg').textContent = '노란 낱말과 똑같이 쳐 보세요: ' + cur.w; } } });
+      inp.addEventListener('keydown', function (e) {
+        if (e.isComposing || e.keyCode === 229) return;   // 한글 조합 중의 Enter는 글자 확정용
+        if (e.key === 'Enter') { e.preventDefault(); if (check()) return; var cur = L[i]; if (cur) { SFX.bad(); $('twMsg').textContent = '노란 낱말과 똑같이 쳐 보세요: ' + cur.w; } }
+      });
       inp.addEventListener('focus', function () { setTimeout(fit, 300); });
-      $('twMach').addEventListener('click', function () { inp.focus(); });
+      $('twMach').addEventListener('click', function () { if (!tiles) inp.focus(); });
       $('twSkip').addEventListener('pointerdown', function (e) { e.preventDefault(); });
       $('twSkip').onclick = function () { next(false); };
+      // 글자 카드 모드(크롬 번역을 켠 학생·한글 자판이 어려운 학생): 낱말의 글자를 순서대로 누른다
+      function drawTiles(cur) {
+        var tb = $('twTiles'); tb.classList.toggle('hidden', !tiles); inp.readOnly = tiles;
+        if (!tiles || !cur) return;
+        var chars = norm(cur.w).split(''), have = norm(inp.value).length, rest = chars.slice(have);
+        var order = rest.map(function (c, k) { return { c: c, k: k }; }), rr = rnd(i * 97 + have * 13 + 5);
+        for (var a = order.length - 1; a > 0; a--) { var b = Math.floor(rr() * (a + 1)), t = order[a]; order[a] = order[b]; order[b] = t; }
+        tb.innerHTML = '<span class="twth">낱말 글자를 순서대로 누르세요</span>' + order.map(function (o) { return '<button type="button" class="twtile" data-c="' + esc(o.c) + '">' + esc(o.c) + '</button>'; }).join('') +
+          '<button type="button" class="twtile back" data-back="1">⌫</button>';
+        tb.querySelectorAll('.twtile').forEach(function (bt) {
+          bt.onclick = function () {
+            if (bt.dataset.back) { inp.value = inp.value.slice(0, -1); strike(true); draw(); return; }
+            var need = chars[norm(inp.value).length];
+            if (bt.dataset.c !== need) { SFX.bad(); bt.classList.remove('no'); void bt.offsetWidth; bt.classList.add('no'); return; }
+            inp.value = norm(inp.value) + need; strike(false);
+            if (!check()) draw();
+          };
+        });
+      }
+      $('twMode').onclick = function () {
+        tiles = !tiles; this.textContent = tiles ? '키보드로 치기' : '글자 카드로 치기(한글 자판이 어려우면)';
+        inp.value = ''; draw(); if (!tiles && !TOUCH) inp.focus();
+      };
       draw();
-      if (!TOUCH) inp.focus();
+      if (!TOUCH && !tiles) inp.focus();
     });
   },
   // 사진 인화: 내가 찍은 픽셀 사진이 같은 순간의 실제 기록 사진으로 바뀐다
@@ -1545,7 +1703,7 @@ var UI = window.CWUI = {
   ending: function () {
     var E = D.ending;
     $('report').classList.add('hidden'); $('hud').classList.add('hidden'); UI.busy = true;
-    UI.applyEra(2); MUS.play('ending');
+    S.final = true; save(); UI.applyEra(FINAL); MUS.play('ending');
     return UI.dialog(E.lines).then(function () {
       var sm = UI.summary(), el = $('endBox');
       el.innerHTML = '<small class="endk">임무 완료 · 1947 → 1966</small><h1>냉전을 기록한 외교관</h1>' +
@@ -1561,11 +1719,18 @@ var UI = window.CWUI = {
   },
   senior: function () {
     var sv = D.senior, el = $('senior');
-    if (!el.classList.contains('hidden')) { el.classList.add('hidden'); $('srBtn').textContent = '선배 외교관의 보고서 보기'; return; }
-    el.innerHTML = '<div class="srh"><img src="' + D.people.senior + '" alt=""><div><small>선배 외교관(가상 인물)의 보고서 예시 · 다른 주제예요</small><b>' + esc(sv.title) + '</b></div></div>' +
-      '<div class="srp">' + sv.parts.map(function (p) { return '<p><span class="tg ' + p.col + '">' + esc(p.tag) + '</span> ' + esc(p.t) + '</p>'; }).join('') + '</div>' +
-      '<p class="srn">이렇게 <b>① 무슨 일이 → ② 그래서 → ③ 결과 → ④ 내 생각</b> 순서로 쓰면 읽기 쉬워요. 내 보고서는 <b>새 독립국들</b> 이야기로 써야 해요!</p>' +
+    if (!el.classList.contains('hidden')) { el.classList.add('hidden'); $('srBtn').textContent = '돌아오지 못한 선배의 찢어진 보고서 보기'; return; }
+    // {{낱말|힌트}} → 찢어진 칸(힌트만 보임), {{##안내##}} → 불에 탄 문장(안내만 보임). 원래 낱말은 화면에 넣지 않는다.
+    function torn(t) {
+      return esc(t).replace(/\{\{##(.+?)##\}\}/g, function (m, a) { return '<span class="burnt">' + a + '</span>'; })
+        .replace(/\{\{(.+?)\|(.+?)\}\}/g, function (m, w, h) { return '<span class="torn" title="찢어진 칸">' + h + '</span>'; });
+    }
+    el.innerHTML = '<div class="srh"><img src="' + D.people.senior + '" alt=""><div><small>' + esc(sv.who) + ' · 마지막 보고서</small><b>' + esc(sv.title) + '</b></div></div>' +
+      '<p class="srst">' + esc(sv.story) + '</p>' +
+      '<div class="srp">' + sv.parts.map(function (p) { return '<p><span class="tg ' + p.col + '">' + esc(p.tag) + '</span> ' + torn(p.t) + '</p>'; }).join('') + '</div>' +
+      '<p class="srlast">' + esc(sv.last) + '</p>' +
       '<ul class="src">' + sv.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(function (ev) { el['on' + ev] = function (e) { e.preventDefault(); }; });
     el.classList.remove('hidden'); $('srBtn').textContent = '선배 보고서 접기';
   },
   quiz: function (q, part, pi) {
@@ -1609,7 +1774,7 @@ var UI = window.CWUI = {
   },
   renderPart: function (part, body) {
     if (part.type === 'match') {
-      body.innerHTML = part.items.map(function (it, i) { return '<div class="mrow"><span>' + esc(it.t) + '</span><select class="sel" data-i="' + i + '"><option value="">고르기</option>' + part.options.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select></div>'; }).join('');
+      body.innerHTML = part.items.map(function (it, i) { return '<div class="mrow"><span>' + esc(it.t) + '</span><select class="sel" data-i="' + i + '"><option value="">고르기</option>' + part.options.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('') + '</select></div>'; }).join('');
       return function () { var ok = true, empty = false; body.querySelectorAll('select').forEach(function (s) { if (!s.value) empty = true; if (s.value !== part.items[+s.dataset.i].a) ok = false; }); return empty ? null : ok; };
     }
     if (part.type === 'sort') {
@@ -1637,7 +1802,31 @@ var UI = window.CWUI = {
     var SUF = ['전쟁', '주의', '회의', '원칙', '개혁', '장벽', '기지', '베트남', '을', '를', '이', '가', '은', '는', '의', '으로', '로'];
     function norm(s) { return String(s).replace(/[\s'"“”‘’]/g, '').toLowerCase(); }
     function match(v, alts) { v = norm(v); return alts.some(function (a) { a = norm(a); if (v === a) return true; if (v.indexOf(a) === 0) { var rest = v.slice(a.length); return SUF.indexOf(rest) > -1; } return false; }); }
-    body.querySelectorAll('.blank').forEach(function (inp) { inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('qCheck').click(); } }); });
+    body.querySelectorAll('.blank').forEach(function (inp) {
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return; e.preventDefault();
+        if (e.isComposing || e.keyCode === 229) { inp.addEventListener('compositionend', function once() { inp.removeEventListener('compositionend', once); setTimeout(function () { $('qCheck').click(); }, 0); }); return; }   // 한글 마지막 글자를 확정한 뒤 확인
+        $('qCheck').click();
+      });
+      inp.addEventListener('focus', function () { body._last = inp; });
+    });
+    // 크롬 번역을 켰거나 한글 자판이 어려우면: 낱말 카드를 눌러 빈칸을 채운다(카드 글자는 한글 그대로 + 뜻은 번역됨)
+    var bank = part.alts.map(function (a) { return a[0]; }), pool = [];
+    D.quests.forEach(function (qq) { qq.parts.forEach(function (pp) { if (pp.type === 'blank' && pp !== part) pp.alts.forEach(function (a) { if (bank.indexOf(a[0]) < 0 && pool.indexOf(a[0]) < 0) pool.push(a[0]); }); }); });
+    var rr2 = rnd(part.text.length * 31 + 7); pool.sort(function () { return rr2() - 0.5; });
+    var words = bank.concat(pool.slice(0, 3)).sort(function () { return rr2() - 0.5; });
+    var wb = document.createElement('div'); wb.className = 'wbank' + (TRX() ? '' : ' hidden');
+    wb.innerHTML = '<span class="qmeta">낱말 카드를 누르면 빈칸에 들어가요</span>' + words.map(function (wd) { return '<button type="button" class="chipb" data-w="' + esc(wd) + '"><b class="notranslate" translate="no">' + esc(wd) + '</b>' + (/^[\d·.\s]+$/.test(wd) ? '' : ' <small>(' + esc(wd) + ')</small>') + '</button>'; }).join('');
+    var wbt = document.createElement('button'); wbt.type = 'button'; wbt.className = 'btn ghost wbtog'; wbt.textContent = TRX() ? '낱말 카드 숨기기' : '낱말 카드로 채우기(한글 자판이 어려우면)';
+    wbt.onclick = function () { var h = wb.classList.toggle('hidden'); wbt.textContent = h ? '낱말 카드로 채우기(한글 자판이 어려우면)' : '낱말 카드 숨기기'; };
+    body.appendChild(wbt); body.appendChild(wb);
+    wb.querySelectorAll('.chipb').forEach(function (bt) {
+      bt.onclick = function () {
+        var ins = Array.prototype.slice.call(body.querySelectorAll('.blank:not([disabled])')), t = body._last && !body._last.disabled && !body._last.value ? body._last : ins.filter(function (x) { return !x.value.trim(); })[0] || body._last || ins[0];
+        if (!t) return; t.value = bt.dataset.w; SFX.tick();
+        var nx = ins.filter(function (x) { return !x.value.trim(); })[0]; body._last = nx || t;
+      };
+    });
     return function () {
       var ins = body.querySelectorAll('.blank'), ok = true, empty = false;
       ins.forEach(function (inp) { var i = +inp.dataset.i; if (!inp.value.trim()) empty = true; var good = match(inp.value, part.alts[i]); inp.classList.toggle('right', good); if (!good) ok = false; });
@@ -1663,13 +1852,56 @@ var UI = window.CWUI = {
     if (l <= 0 && $('repBtn').classList.contains('hidden')) { $('repBtn').classList.remove('hidden'); if (!UI.busy) UI.openReport(); }
   },
   finishAll: function () {
-    return UI.banner({ title: '모든 출장 완료!', sub: '이제 본부로 보고서를 보내세요' }).then(function () { UI.openReport(); });
+    return UI.banner({ title: '모든 출장 완료!', sub: '이제 본부로 보고서를 보내세요' }).then(function () { return UI.goFinal(); }).then(function () { UI.openReport(); });
+  },
+  // 모든 출장을 마치고 본부에 돌아온 모습(흰머리). 이후 보고서·엔딩·이어 하기는 늘 이 모습이다.
+  goFinal: function () {
+    var first = !S.final; S.final = true; save();
+    $('yrLbl').innerHTML = '<b>1966</b>년';
+    if (UI.era === FINAL) return Promise.resolve();
+    var a = D.eras[UI.era], b = D.eras[FINAL];
+    UI.applyEra(FINAL);
+    if (!first) return Promise.resolve();
+    return UI.card(null, '1966년 · 본부로 돌아왔어요', b.label,
+      '<div class="eras"><figure><img src="' + D.eras[0].img + '" alt=""><figcaption>' + esc(D.eras[0].label) + '</figcaption></figure><b>▶</b><figure class="now"><img src="' + b.img + '" alt=""><figcaption>' + esc(b.label) + '</figcaption></figure></div>' +
+      '<p>1947년 서유럽에서 시작한 출장이 20년 가까이 이어졌어요. 신입이던 외교관의 머리에도 <b>흰머리</b>가 내려앉았어요.</p>' +
+      '<p>이제 본부에서 그동안 보고 들은 것을 <b>보고서</b>로 정리할 차례예요.</p>' +
+      '<p class="cr">주인공 그림은 AI로 그린 가상 인물이에요.</p>', '보고서 쓰러 가기 ▶');
   },
   openReport: function () {
     $('repQ').textContent = D.report.q; $('repTip').textContent = D.report.tip;
-    $('repCards').innerHTML = D.quests.map(function (q) { var has = S.clues.indexOf(q.clue) > -1; return '<span class="' + (has ? '' : 'off') + '">' + esc(has ? q.clue : NUMS[q.id - 1] + ' 미완료') + '</span>'; }).join('');
-    $('repText').value = S.report || ''; $('repCnt').textContent = (S.report || '').length;
+    $('repCards').innerHTML = D.quests.map(function (q) { var has = S.clues.indexOf(q.clue) > -1; return '<span class="' + (has ? '' : 'off') + '"' + (has ? ' data-c="' + esc(q.clue) + '"' : '') + '>' + NUMS[q.id - 1] + ' ' + esc(has ? q.clue : '미완료') + '</span>'; }).join('');
+    // 네 칸 보고서. 예전 한 칸 보고서(S.report)를 쓰던 학생은 ①칸에 옮겨 준다.
+    if (!S.rparts) { S.rparts = ['', '', '', '']; if (S.report) S.rparts[0] = S.report; }
+    var box = $('repParts');
+    box.innerHTML = D.report.parts.map(function (p, i) {
+      var cl = p.clues.filter(function (id) { return S.clues.indexOf(D.quests[id - 1].clue) > -1; }).map(function (id) { return NUMS[id - 1]; });
+      return '<div class="rpart" data-i="' + i + '"><div class="rh"><span class="tg ' + p.col + '">' + esc(p.tag) + '</span><small>' + esc(p.ask) + '</small></div>' +
+        '<textarea class="inp" rows="2" placeholder="' + esc(p.ex) + '"></textarea>' +
+        '<div class="rhint">' + (p.clues.length ? '도움 될 단서 카드: ' + (cl.join(' ') || '아직 없음 — 교과서 ' + D.quests[p.clues[p.clues.length - 1] - 1].page + '쪽을 보세요') + ' · 선배 보고서의 같은 번호 칸도 보세요' : '정답은 없어요. "나는 ~라고 생각한다. 왜냐하면 ~"') + '</div></div>';
+    }).join('');
+    var tas = box.querySelectorAll('textarea'); UI.repCur = UI.repCur || 0;
+    function count() { var n = 0; tas.forEach(function (t) { n += t.value.trim().length; }); $('repCnt').textContent = n; }
+    tas.forEach(function (ta, i) {
+      ta.value = S.rparts[i] || '';
+      ta.onfocus = function () { UI.repCur = i; box.querySelectorAll('.rpart').forEach(function (d, k) { d.classList.toggle('on', k === i); }); };
+      ta.oninput = function () { S.rparts[i] = ta.value; S.report = UI.reportText(); count(); save(); };
+    });
+    $('repCards').querySelectorAll('span[data-c]').forEach(function (sp) {
+      sp.onclick = function () {
+        var ta = tas[UI.repCur] || tas[0], w = sp.dataset.c.split(' · ')[0].replace(/\(.*\)/, '').trim();
+        var a = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+        ta.value = ta.value.slice(0, a) + w + ta.value.slice(ta.selectionEnd == null ? a : ta.selectionEnd);
+        ta.focus(); ta.selectionStart = ta.selectionEnd = a + w.length; ta.oninput(); SFX.tick();
+      };
+    });
+    count();
     $('report').classList.remove('hidden'); UI.busy = true; MUS.play('report');
+  },
+  // 네 칸을 합친 보고서(선생님 시트에는 한 칸으로 간다)
+  reportText: function () {
+    if (!S.rparts) return (S.report || '').trim();
+    return D.report.parts.map(function (p, i) { var v = (S.rparts[i] || '').trim(); return v ? p.tag + ' ' + v : ''; }).filter(Boolean).join('\n');
   },
   summary: function () {
     var done = 0, hints = [], miss = [];
@@ -1679,6 +1911,37 @@ var UI = window.CWUI = {
       mini: [a ? '보급품 ' + a.landed + '개' : '보급 안 함', ph ? '사진 ' + ph.shots + '장' : '사진 안 함', t ? '전보 사실 ' + t.good + '개·오류 ' + t.bad + '개' : '전보 안 함',
              af ? '아프리카 특종 ' + af.rec + '/' + af.total : '아프리카 취재 안 함', ty ? '회의록 ' + ty.done + '/' + ty.total + '줄' : '회의록 안 함'].join(' / '),
       playTime: S.startedAt ? Math.round((Date.now() - S.startedAt) / 60000) + '분' : '' };
+  },
+  // 프롤로그(게임 설명): 처음 시작할 때 자동으로, 시작 화면의 '게임 설명' 버튼으로 언제든
+  prologue: function () {
+    return new Promise(function (done) {
+      var el = $('prologue'), P = D.prologue, i = 0, was = UI.busy; UI.busy = true;
+      function ctl() {
+        return '<div class="plctl">' + (TOUCH
+          ? '<div><b>이동</b>왼쪽 아래 이동판을 밀거나, 가고 싶은 곳을 톡</div><div><b>대화</b>대화창을 톡 누르면 다음</div><div><b>도시 들어가기</b>빛나는 도시에 닿으면 저절로</div><div><b>미니게임</b>화면의 큰 버튼을 눌러요</div>'
+          : '<div><b>이동</b>방향키 ← ↑ ↓ → 또는 W A S D<br>지도를 마우스로 눌러도 돼요</div><div><b>대화 넘기기</b>Space 또는 Enter, 대화창 클릭</div><div><b>도시 들어가기</b>빛나는 도시에 닿으면 저절로</div><div><b>위 버튼</b>수첩(단서 카드) · 음악 · 소리 · 보고서</div>') +
+          '</div><p style="margin-top:10px">게임이 너무 느리면 시작 화면의 <b>가벼운 화면</b> 버튼을 눌러요.</p>';
+      }
+      function draw() {
+        var p = P[i], last = i === P.length - 1;
+        el.innerHTML = '<div class="plbox px' + (p.img ? '' : ' noimg') + '">' +
+          (p.img ? '<div class="plimg' + (p.gray ? ' gray' : '') + '"><img src="' + p.img + '" alt=""></div>' : '') +
+          '<div class="pltx"><small>' + esc(p.k) + '</small><h2>' + esc(p.t) + '</h2>' +
+          '<div class="pldots">' + P.map(function (x, k) { return '<i class="' + (k === i ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+          (p.ctl ? ctl() : p.p.map(function (s) { return '<p>' + s + '</p>'; }).join('')) +
+          '<div class="plbtns"><button class="btn ghost" type="button" id="plSkip">건너뛰기</button><span>' +
+          (i ? '<button class="btn ghost" type="button" id="plPrev">◀ 이전</button> ' : '') +
+          '<button class="btn" type="button" id="plNext">' + (last ? '출장 떠나기 ▶' : '다음 ▶') + '</button></span></div></div></div>';
+        $('plNext').onclick = function () { SFX.tick(); if (last) close(); else { i++; draw(); } };
+        if (i) $('plPrev').onclick = function () { i--; draw(); };
+        $('plSkip').onclick = close;
+        $('plNext').focus();
+      }
+      function key(e) { if (e.key === 'ArrowRight') { e.preventDefault(); $('plNext').click(); } else if (e.key === 'ArrowLeft' && i) { e.preventDefault(); i--; draw(); } }
+      function close() { document.removeEventListener('keydown', key); el.classList.add('hidden'); UI.busy = was; done(); }
+      document.addEventListener('keydown', key);
+      el.classList.remove('hidden'); draw();
+    });
   },
   openNotebook: function () {
     $('nbCards').innerHTML = S.clues.length ? S.clues.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') : '<span class="off">아직 없음</span>';
@@ -1714,15 +1977,30 @@ function wire() {
     var c = $('stClass').value.trim(), n = $('stNum').value.trim(), nm = $('stName').value.trim();
     if (!c || !n || !nm) { $('startMsg').textContent = '학반, 번호, 이름을 모두 써 주세요.'; return; }
     S.cls = c; S.num = n; S.name = nm; audio(); MUS.chapter();
-    var lastQ = S.idx > 0 ? D.quests[Math.min(S.idx, NQ) - 1] : null; UI.applyEra(lastQ ? eraOf(lastQ.yr) : 0); $('yrLbl').innerHTML = '<b>' + (lastQ ? lastQ.yr : 1947) + '</b>년';
+    var lastQ = S.idx > 0 ? D.quests[Math.min(S.idx, NQ) - 1] : null, back = S.final || S.idx >= NQ;
+    UI.applyEra(back ? FINAL : lastQ ? eraOf(lastQ.yr) : 0); $('yrLbl').innerHTML = '<b>' + (back ? 1966 : lastQ ? lastQ.yr : 1947) + '</b>년';
     var firstTime = !S.startedAt; if (firstTime) S.startedAt = Date.now(); save();
     $('start').classList.add('hidden'); $('backLink').classList.add('hidden'); $('hud').classList.remove('hidden');
     UI.updateHud(); UI.tick(); setInterval(UI.tick, 1000);
     var cam = MAP.cameras.main; cam.startFollow(MAP.player, true, 0.12, 0.12);
     UI.busy = true;
-    var p = firstTime ? UI.dialog(D.briefing).then(function () { return UI.banner(D.chapters[0]); }) : Promise.resolve();
+    var p = firstTime ? UI.prologue().then(function () { return UI.dialog(D.briefing); }).then(function () { return UI.banner(D.chapters[0]); }) : Promise.resolve();
     p.then(function () { UI.busy = false; UI.playing = true; if (S.idx < NQ) MAP.refresh(true); else { MAP.frozen = false; UI.openReport(); } });
   };
+  $('proBtn').onclick = function () { UI.prologue(); };
+  function lowLbl() { $('lowBtn').textContent = USE_CANVAS ? (LOW ? '보통 화면으로' : '가벼운 화면 (자동)') : '가벼운 화면'; }
+  lowLbl();
+  $('lowBtn').onclick = function () {
+    try { if (LOW) localStorage.removeItem(LOW_KEY); else localStorage.setItem(LOW_KEY, '1'); } catch (e) { }
+    location.href = location.href.replace(/#.*$/, '') + (LOW ? '#high' : '#low'); location.reload();
+  };
+  // 크롬 번역을 켜고 끄는 것을 알아채서, 낱말 카드·러시아어 그림 글자를 바로 바꾼다
+  var lastTR = TRX();
+  new MutationObserver(function () {
+    var now = TRX(); if (now === lastTR) return; lastTR = now;
+    document.querySelectorAll('.wbank').forEach(function (b) { b.classList.toggle('hidden', !now); });
+    if (MAP && MAP.relabel) MAP.relabel();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'lang'] });
   $('resetBtn').onclick = function () { if ($('resetBtn').dataset.sure) { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } location.reload(); } else { $('resetBtn').dataset.sure = '1'; $('resetBtn').textContent = '정말 지울까요? 한 번 더 누르기'; } };
   $('noteBtn').onclick = function () { if (!UI.busy) UI.openNotebook(); };
   $('nbClose').onclick = function () { $('notebook').classList.add('hidden'); UI.busy = false; };
@@ -1733,11 +2011,13 @@ function wire() {
   $('repBack').onclick = function () { $('report').classList.add('hidden'); UI.busy = false; MUS.chapter(); };
   $('srBtn').onclick = function () { UI.senior(); };
   $('musBtn').onclick = function () { var o = MUS.toggle(); this.textContent = o ? '음악 켬' : '음악 끔'; this.setAttribute('aria-pressed', o); };
-  $('repText').oninput = function () { S.report = this.value; $('repCnt').textContent = this.value.length; save(); };
   $('sendBtn').onclick = function () {
-    var btn = this, msg = $('sendMsg'), rep = $('repText').value.trim();
+    var btn = this, msg = $('sendMsg'), rep = UI.reportText();
     msg.className = 'msg';
-    if (rep.length < 30) { msg.className = 'msg err'; msg.textContent = '보고서를 30자 이상 써 주세요.'; return; }
+    var empty = D.report.parts.filter(function (p, i) { return ((S.rparts || [])[i] || '').trim().length < D.report.min; }).map(function (p) { return p.tag; });
+    if (empty.length) { msg.className = 'msg err'; msg.textContent = '아직 덜 쓴 칸이 있어요: ' + empty.join(', ') + ' (칸마다 한 문장 이상)'; return; }
+    // 선배 보고서 문장을 그대로 옮겼는지 살핀다(찢어진 칸 표시가 남아 있으면)
+    if (/단서 [①-⑨]|불에 타|찢겨|네 말로 채우게/.test(rep)) { msg.className = 'msg err'; msg.textContent = '선배 보고서의 안내 문장이 들어가 있어요. 그 자리에 내 문장을 써 주세요.'; return; }
     var sm = UI.summary();
     var payload = { action: 'submitcw', className: S.cls, studentNumber: S.num, studentName: S.name, questScore: sm.questScore, hints: sm.hints, incomplete: sm.incomplete, report: rep, mini: sm.mini, playTime: sm.playTime };
     btn.disabled = true; btn.textContent = '보내는 중…';
@@ -1761,12 +2041,34 @@ function wire() {
 function boot() {
   wire();
   $('startMsg').textContent = '지도를 그리는 중…';
-  new Phaser.Game({
-    type: Phaser.AUTO, parent: 'game', width: VW, height: VH, pixelArt: true, roundPixels: true, backgroundColor: '#07060c',
+  // 그래픽 카드가 정상이면 WebGL, 소프트웨어 흉내(SwiftShader 등)이거나 '가벼운 화면'이면 캔버스로 그린다
+  var game = new Phaser.Game({
+    type: USE_CANVAS ? Phaser.CANVAS : Phaser.AUTO, parent: 'game', width: VW, height: VH, pixelArt: true, roundPixels: true, backgroundColor: '#07060c',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    render: { powerPreference: 'high-performance', antialias: false },
     input: { activePointers: 2 },
     scene: [MapScene, Airlift, Telegram, Photo, Africa]
   });
+  window.CW_GAME = game;
+  if (SHOW_FPS) {
+    var fb = document.createElement('div'); fb.id = 'fpsBox'; document.body.appendChild(fb);
+    setInterval(function () { fb.textContent = 'FPS ' + Math.round(game.loop.actualFps) + ' · ' + (game.renderer && game.renderer.type === Phaser.WEBGL ? 'WebGL' : 'Canvas') + (LOW ? ' · 가벼운 화면' : '') + '\nGPU ' + GPU.name.slice(0, 60); }, 500);
+  }
+  // 실제로 느리면(초당 20장 미만이 계속) 가벼운 화면을 권한다
+  var slow = 0, warned = false;
+  setInterval(function () {
+    // 게임 화면(지도·미니게임)을 실제로 하고 있을 때만 잰다. 보고서·엔딩·대화창·다른 창을 보는 중에는 재지 않는다.
+    var over = ['report', 'ending', 'prologue', 'start', 'notebook', 'typing'].some(function (id) { var el = $(id); return el && !el.classList.contains('hidden'); });
+    if (warned || USE_CANVAS || !game.loop || document.hidden || !document.hasFocus() || over || !UI.playing) { slow = 0; return; }
+    slow = game.loop.actualFps < 20 ? slow + 1 : 0;
+    if (slow < 6) return; warned = true;
+    var d = document.createElement('div'); d.id = 'lowTip';
+    d.innerHTML = '<span>게임이 느리게 움직이나요? 가벼운 화면으로 바꾸면 빨라져요. (지금까지 한 것은 그대로 남아요)</span><button class="btn" type="button" style="min-height:34px;font-size:14px">바꾸기</button><button class="btn ghost" type="button" style="min-height:34px;font-size:14px">괜찮아요</button>';
+    document.body.appendChild(d);
+    var bs = d.querySelectorAll('button');
+    bs[0].onclick = function () { try { localStorage.setItem(LOW_KEY, '1'); } catch (e) { } location.reload(); };
+    bs[1].onclick = function () { d.remove(); };
+  }, 1500);
 }
 var fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('11px Galmuri11'), document.fonts.load('bold 11px Galmuri11')]).catch(function () { }) : Promise.resolve();
 Promise.race([fontsReady, new Promise(function (r) { setTimeout(r, 2500); })]).then(boot);
