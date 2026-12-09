@@ -150,6 +150,7 @@ var SFX = {
   type: function () { var v = 0.85 + Math.random() * 0.3; noise(0.03, 3400 * v, 0.9, 0.3); noise(0.05, 1100 * v, 1.4, 0.16, 0.006); tone(150 + Math.random() * 40, 0.045, 'triangle', 0.09); },
   typeSoft: function () { noise(0.025, 2200, 1, 0.14); tone(120, 0.03, 'triangle', 0.05); },
   // 줄 끝 종소리와 캐리지 되돌리기(드르륵)
+  wash: function () { [262, 330, 392, 523].forEach(function (f, i) { tone(f, 0.7, 'triangle', 0.035, i * 0.22); }); },
   bell: function () { tone(2093, 0.9, 'sine', 0.08); tone(4186, 0.5, 'sine', 0.025); tone(2637, 0.6, 'sine', 0.02, 0.01); },
   ret: function () { for (var k = 0; k < 10; k++) noise(0.018, 2600, 2, 0.1, k * 0.026); noise(0.28, 600, 0.7, 0.08, 0, 'lowpass'); noise(0.06, 1400, 1, 0.26, 0.29); tone(90, 0.08, 'triangle', 0.1, 0.29); }
 };
@@ -431,6 +432,35 @@ function buildWorld() {
   });
   return { canvas: cv, land: land };
 }
+/* 진영 물들이기: 지형 그림(나무·산·바다 결)은 그대로 두고, 원래 픽셀의 밝기를 살린 채 진영 색만 입힌다.
+   단계(D.blocs[i])마다 그 지역만 칠한 투명 그림을 만들고, 다 번지면 세계 지도 그림에 구워 넣는다(평소에는 추가 부담 없음). */
+var BLOC_RGB = { w: [56, 128, 250], e: [222, 50, 44], t: [246, 202, 30] }, BLOC_A = { w: 0.7, e: 0.6, t: 0.62 };
+function blocLayer(base, land, st) {
+  var x0 = MW, y0 = MH, x1 = 0, y1 = 0;
+  st.paint.forEach(function (p) { p[1].forEach(function (c) { var q = P(c[0], c[1]); x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }); });
+  x0 = Math.max(0, Math.floor(x0) - 2); y0 = Math.max(0, Math.floor(y0) - 2); x1 = Math.min(MW, Math.ceil(x1) + 2); y1 = Math.min(MH, Math.ceil(y1) + 2);
+  var w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), m = mk(w, h), mx = m.getContext('2d');
+  st.paint.forEach(function (p) {
+    mx.fillStyle = { w: '#0000ff', e: '#ff0000', t: '#00ff00' }[p[0]]; mx.beginPath();
+    p[1].forEach(function (c, k) { var q = P(c[0], c[1]); if (k) mx.lineTo(q.x - x0, q.y - y0); else mx.moveTo(q.x - x0, q.y - y0); });
+    mx.closePath(); mx.fill();
+  });
+  var md = mx.getImageData(0, 0, w, h).data, out = mk(w, h), ox = out.getContext('2d'), im = ox.createImageData(w, h), d = im.data;
+  function owner(x, y) { if (x < 0 || y < 0 || x >= w || y >= h) return 0; var k = (y * w + x) * 4; if (md[k + 3] < 160) return 0; return md[k + 2] > 128 ? 'w' : md[k] > 128 ? 'e' : 't'; }
+  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+    var gx = x + x0, gy = y + y0, gi = gy * MW + gx; if (!land[gi]) continue;
+    var o = owner(x, y); if (!o) continue;
+    var bi = gi * 4, r = base[bi], g = base[bi + 1], b = base[bi + 2], T = BLOC_RGB[o];
+    var L = (0.3 * r + 0.59 * g + 0.11 * b) / 255, f = 0.5 + L * 0.8, A = BLOC_A[o];
+    var nr = r * (1 - A) + Math.min(255, T[0] * f) * A, ng = g * (1 - A) + Math.min(255, T[1] * f) * A, nb = b * (1 - A) + Math.min(255, T[2] * f) * A;
+    // 다른 색과 맞닿은 곳(국경)은 살짝 진하게
+    var edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (dd) { var nx = gx + dd[0], ny = gy + dd[1]; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || !land[ny * MW + nx]) return false; return owner(x + dd[0], y + dd[1]) !== o; });
+    if (edge) { nr *= 0.72; ng *= 0.72; nb *= 0.72; }
+    var k4 = (y * w + x) * 4; d[k4] = nr; d[k4 + 1] = ng; d[k4 + 2] = nb; d[k4 + 3] = 255;
+  }
+  ox.putImageData(im, 0, 0);
+  return { c: out, x: x0, y: y0 };
+}
 function cloudCanvas(seed) {
   var c = mk(64, 30), x = c.getContext('2d'), r = rnd(seed), blobs = [];
   for (var i = 0; i < 6; i++) blobs.push([10 + r() * 44, 12 + r() * 8, 7 + r() * 8]);
@@ -451,7 +481,10 @@ class MapScene extends Phaser.Scene {
   create() {
     MAP = this; var self = this, webgl = this.game.renderer.type === Phaser.WEBGL;
     var W = buildWorld(); this.land = W.land;
-    this.textures.addCanvas('world', W.canvas);
+    this.worldCv = W.canvas; this.basePix = W.canvas.getContext('2d').getImageData(0, 0, MW, MH).data; this.painted = {};
+    this.worldTex = this.textures.addCanvas('world', W.canvas);
+    // 이미 지나온 사건의 진영 색은 바로 칠해 둔다(이어 하기)
+    D.blocs.forEach(function (st, i) { if (st.q === 0 || S.res[st.q]) self.paintBloc(i, false); });
     [-MW, 0, MW].forEach(function (ox) { self.add.image(ox, 0, 'world').setOrigin(0).setDepth(0); });   // 양옆 복사본으로 지도가 이어져 보인다
     // 텍스처
     var dc = mk(14 * 9, 18); drawDip(dc, UI.era); var tex = this.textures.addCanvas('dip', dc);
@@ -572,6 +605,25 @@ class MapScene extends Phaser.Scene {
     if (!anim) { this.light.fillColor = col; return; }
     var from = Phaser.Display.Color.ValueToColor(this.light.fillColor), to = Phaser.Display.Color.ValueToColor(col), self = this;
     this.tweens.addCounter({ from: 0, to: 100, duration: 1500, onUpdate: function (tw) { var c = Phaser.Display.Color.Interpolate.ColorWithColor(from, to, 100, tw.getValue()); self.light.fillColor = Phaser.Display.Color.GetColor(c.r, c.g, c.b); } });
+  }
+  // 진영 색 칠하기. anim이면 그 사건이 일어난 도시에서부터 잉크처럼 번진다.
+  paintBloc(i, anim) {
+    var st = D.blocs[i], self = this; if (!st || this.painted[i]) return Promise.resolve();
+    this.painted[i] = true;
+    var Ly = blocLayer(this.basePix, this.land, st);
+    function bake() { self.worldCv.getContext('2d').drawImage(Ly.c, Ly.x, Ly.y); self.worldTex.refresh(); }
+    if (!anim) { bake(); return Promise.resolve(); }
+    UI.blocNews(st.news);
+    var key = 'bloc' + i; if (this.textures.exists(key)) this.textures.remove(key);
+    this.textures.addCanvas(key, Ly.c);
+    var imgs = [-MW, 0, MW].map(function (ox) { return self.add.image(Ly.x + ox, Ly.y, key).setOrigin(0).setDepth(1); });
+    var q = D.quests[Math.max(0, st.q - 1)], c = P(q.lon, q.lat), g = this.make.graphics({ add: false }), mask = g.createGeometryMask();
+    imgs.forEach(function (im) { im.setMask(mask); });
+    SFX.wash();
+    this.tweens.addCounter({ from: 4, to: 760, duration: 3800, ease: 'Quad.easeIn',
+      onUpdate: function (tw) { var r = tw.getValue(); g.clear(); g.fillStyle(0xffffff, 1); [-MW, 0, MW].forEach(function (ox) { g.fillCircle(c.x + ox, c.y, r); }); },
+      onComplete: function () { bake(); imgs.forEach(function (im) { im.clearMask(); im.destroy(); }); mask.destroy(); g.destroy(); self.textures.remove(key); } });
+    return new Promise(function (res) { self.time.delayedCall(2300, res); });
   }
   showCurtain() {
     this.tweens.add({ targets: [this.curtain, this.curtainLbl], alpha: 1, duration: 900, ease: 'Stepped', easeParams: [6] });
@@ -1401,6 +1453,9 @@ var UI = window.CWUI = {
       return UI.clue(q.clue);
     }).then(function () {
       if (q.id === 2) MAP.showCurtain();
+      var bi = -1; D.blocs.forEach(function (st, k) { if (st.q === q.id) bi = k; });
+      return (bi > -1 ? MAP.paintBloc(bi, true) : Promise.resolve()).then(function () { return q.id; });
+    }).then(function () {
       if (q.id === NQ) return UI.finishAll();
       var nx = D.quests[q.id];
       var chain = Promise.resolve();
@@ -1912,6 +1967,12 @@ var UI = window.CWUI = {
              af ? '아프리카 특종 ' + af.rec + '/' + af.total : '아프리카 취재 안 함', ty ? '회의록 ' + ty.done + '/' + ty.total + '줄' : '회의록 안 함'].join(' / '),
       playTime: S.startedAt ? Math.round((Date.now() - S.startedAt) / 60000) + '분' : '' };
   },
+  // 지도가 물들 때 오른쪽 아래에 무슨 일인지 알려 준다(HTML이라 크롬 번역도 된다)
+  blocNews: function (t) {
+    var el = $('blocNews'); el.textContent = t; el.classList.remove('hidden');
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    clearTimeout(UI._newsT); UI._newsT = setTimeout(function () { el.classList.add('hidden'); }, 7000);
+  },
   // 프롤로그(게임 설명): 처음 시작할 때 자동으로, 시작 화면의 '게임 설명' 버튼으로 언제든
   prologue: function () {
     return new Promise(function (done) {
@@ -1988,6 +2049,20 @@ function wire() {
     p.then(function () { UI.busy = false; UI.playing = true; if (S.idx < NQ) MAP.refresh(true); else { MAP.frozen = false; UI.openReport(); } });
   };
   $('proBtn').onclick = function () { UI.prologue(); };
+  // 메뉴: 계속 / 시작 화면으로(기록 유지) / 게임 설명 / 처음부터 다시(기록 지움, 두 번 눌러 확인)
+  var menuWas = false;
+  function closeMenu() { $('menu').classList.add('hidden'); UI.busy = menuWas; $('mReset').dataset.sure = ''; $('mReset').textContent = '처음부터 다시 시작 (기록 지움)'; $('mMsg').textContent = ''; }
+  $('menuBtn').onclick = function () { if (!$('menu').classList.contains('hidden')) return; menuWas = UI.busy; UI.busy = true; $('menu').classList.remove('hidden'); $('mResume').focus(); };
+  $('mResume').onclick = closeMenu;
+  $('mHome').onclick = function () { save(); location.href = location.href.replace(/#.*$/, ''); location.reload(); };
+  $('mGuide').onclick = function () { $('menu').classList.add('hidden'); UI.prologue().then(closeMenu); };
+  $('mReset').onclick = function () {
+    var b = this;
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '정말 지울까요? 한 번 더 누르면 처음부터'; $('mMsg').textContent = S.sent ? '보낸 보고서는 선생님 시트에 그대로 남아요. 이 컴퓨터의 진행 기록만 지워져요.' : '모은 단서 카드와 쓴 보고서가 모두 지워져요.'; return; }
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
+    location.href = location.href.replace(/#.*$/, ''); location.reload();
+  };
+  $('menu').addEventListener('click', function (e) { if (e.target === this) closeMenu(); });
   function lowLbl() { $('lowBtn').textContent = USE_CANVAS ? (LOW ? '보통 화면으로' : '가벼운 화면 (자동)') : '가벼운 화면'; }
   lowLbl();
   $('lowBtn').onclick = function () {
@@ -2034,7 +2109,7 @@ function wire() {
       box.innerHTML = ''; if (d.grade) { var g = document.createElement('span'); g.className = 'g'; g.textContent = d.grade; box.appendChild(g); } box.appendChild(document.createTextNode(d.feedback || ''));
     }).catch(function () { box.textContent = '불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'; }).then(function () { btn.disabled = false; });
   };
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { ['notebook'].forEach(function (id) { if (!$(id).classList.contains('hidden')) { $(id).classList.add('hidden'); UI.busy = false; } }); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('menu').classList.contains('hidden')) { closeMenu(); return; } if (e.key === 'Escape') { ['notebook'].forEach(function (id) { if (!$(id).classList.contains('hidden')) { $(id).classList.add('hidden'); UI.busy = false; } }); } });
 }
 
 /* ---------------- 시작 ---------------- */
@@ -2058,7 +2133,7 @@ function boot() {
   var slow = 0, warned = false;
   setInterval(function () {
     // 게임 화면(지도·미니게임)을 실제로 하고 있을 때만 잰다. 보고서·엔딩·대화창·다른 창을 보는 중에는 재지 않는다.
-    var over = ['report', 'ending', 'prologue', 'start', 'notebook', 'typing'].some(function (id) { var el = $(id); return el && !el.classList.contains('hidden'); });
+    var over = ['report', 'ending', 'prologue', 'start', 'notebook', 'typing', 'menu'].some(function (id) { var el = $(id); return el && !el.classList.contains('hidden'); });
     if (warned || USE_CANVAS || !game.loop || document.hidden || !document.hasFocus() || over || !UI.playing) { slow = 0; return; }
     slow = game.loop.actualFps < 20 ? slow + 1 : 0;
     if (slow < 6) return; warned = true;
