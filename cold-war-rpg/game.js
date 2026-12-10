@@ -2557,7 +2557,21 @@ var UI = window.CWUI = {
   }
 };
 
+// 피드백 확인 키: 다른 수업 페이지(assets/live.js)와 같은 저장 키. 남이 이름만 넣어 내 평가를 보지 못하게 함
+function fbKey() {
+  var k = null;
+  try { k = localStorage.getItem('pc-fbkey'); } catch (e) {}
+  if (!k || k.length < 16) {
+    var a = new Uint8Array(16);
+    try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256); }
+    k = Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    try { localStorage.setItem('pc-fbkey', k); } catch (e) {}
+  }
+  return k;
+}
+
 function post(payload) {
+  if (payload && (/^submit/.test(payload.action || '') || payload.action === 'myFeedback')) payload.fbKey = fbKey();
   var ctrl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 30000);
   return fetch(SHEET_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
     .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('status ' + r.status); return r.json(); });

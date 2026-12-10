@@ -13,7 +13,7 @@
  *  - submitcw: 냉전 외교관 RPG 보고서 → '냉전 외교관 제출' 탭
  *  - submit1·submit3·submit4·submit7·submit8: 1·3·4·7·8차시 활동 결과를 각 차시 제출 탭에 기록
  *  - rows / grade: 교사 확인·평가 화면(teacher/)에서 차시별 제출 목록 불러오기, 평가·피드백 저장 (비밀번호 필요)
- *  - myFeedback: 학생이 학반·번호·이름으로 자기 평가·피드백 확인
+ *  - myFeedback: 학생이 학반·번호·이름 + 제출한 기기의 확인 키로 자기 평가·피드백 확인
  *  - artItems·artVote·artAdmin·artSet·artAdd: 국중박 유물분장 대회 반별 유물 투표 (artifact-vote/)
  *  - artSync·artEdit: 패들렛 모둠 활동지를 읽어 유물 후보·사진 업데이트, 후보 사진 고치기 (비밀번호 필요)
  *
@@ -158,6 +158,7 @@ function submit5_(data) {
   } finally {
     lock.releaseLock();
   }
+  fbKeyBind_(data);
   return { ok: true, timestamp: data.timestamp };
 }
 
@@ -262,7 +263,9 @@ function grade_(data) {
   }
 }
 
-// 학생 화면: 내 마지막 제출의 평가·피드백 (학반·번호·이름이 모두 같아야 보여 준다)
+// 학생 화면: 내 제출의 평가·피드백
+// 학반·번호·이름에 더해, 제출한 기기의 확인 키(fbKey)가 맞아야 보여 준다(같은 반 친구가 이름만 넣어 보는 것을 막음).
+// 평가가 달린 가장 최근 제출을 먼저 보여 주고, 없으면 마지막 제출을 보여 준다.
 function myFeedback_(data) {
   var L = LESSONS[data.lesson];
   var sheet = lessonSheet_(data.lesson);
@@ -271,13 +274,75 @@ function myFeedback_(data) {
   var gc = gradeCol_(sheet, false);
   var w = Math.max(sheet.getLastColumn(), 4);
   var vals = sheet.getRange(2, 1, sheet.getLastRow() - 1, w).getDisplayValues();
+  var last = null, graded = null;
   for (var i = vals.length - 1; i >= 0; i--) {
     var v = vals[i];
     if (n(v[1]) === n(data.className) && n(v[2]) === n(data.studentNumber) && n(v[3]) === n(data.studentName)) {
-      return { ok: true, found: true, timestamp: v[0], grade: gc ? v[gc - 1] : '', feedback: gc ? v[gc] : '' };
+      if (!last) last = v;
+      if (gc && (v[gc - 1] || v[gc])) { graded = v; break; }
     }
   }
-  return { ok: true, found: false };
+  if (!last) return { ok: true, found: false };
+  var chk = fbKeyCheck_(data);
+  if (!chk.ok) {
+    var msg = chk.why === 'nokey'
+      ? '🔒 페이지를 새로고침한 뒤 다시 눌러 주세요.'
+      : '🔒 내 피드백은 제출할 때 쓴 기기에서만 볼 수 있어요. 다른 기기라면 이 기기에서 한 번 더 제출한 뒤 선생님 평가를 기다려 주세요.';
+    return { ok: true, found: true, timestamp: '', grade: '', feedback: msg };
+  }
+  var v2 = graded || last;
+  return { ok: true, found: true, timestamp: v2[0], grade: gc ? v2[gc - 1] : '', feedback: gc ? v2[gc] : '' };
+}
+
+/* ---------------- 피드백 확인 키 ---------------- */
+// 학생 기기에 저장된 무작위 키의 해시를 '피드백 확인키' 탭(숨김)에 학반·번호·이름별로 한 줄 둔다.
+// 제출할 때마다 그 기기의 키로 바뀐다. 키를 처음 쓰는 예전 제출자는 처음 확인한 기기로 묶인다.
+var FBKEY_SHEET = '피드백 확인키';
+function fbId_(data) {
+  function n(s) { return String(s || '').replace(/[\s'’-]/g, '').toLowerCase(); }
+  return n(data.className) + '|' + n(data.studentNumber) + '|' + n(data.studentName);
+}
+function fbHash_(key) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'fb:' + key, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function fbSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(FBKEY_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(FBKEY_SHEET);
+    sh.appendRow(['학생(학반|번호|이름)', '확인 키 해시', '바뀐 시각']);
+    sh.setFrozenRows(1);
+    sh.hideSheet();
+  }
+  return sh;
+}
+function fbFind_(sh, id) {
+  var n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  var ids = sh.getRange(2, 1, n, 1).getDisplayValues();
+  for (var i = 0; i < ids.length; i++) if (ids[i][0] === id) return i + 2;
+  return 0;
+}
+function fbKeyBind_(data) {
+  var key = String(data.fbKey || '');
+  if (key.length < 16) return;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = fbSheet_(), id = fbId_(data), r = fbFind_(sh, id);
+    var row = [id, fbHash_(key), Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss')];
+    if (r) sh.getRange(r, 1, 1, 3).setValues([row]); else sh.appendRow(row);
+  } finally {
+    lock.releaseLock();
+  }
+}
+function fbKeyCheck_(data) {
+  var key = String(data.fbKey || '');
+  if (key.length < 16) return { ok: false, why: 'nokey' };
+  var sh = fbSheet_(), r = fbFind_(sh, fbId_(data));
+  if (!r) { fbKeyBind_(data); return { ok: true }; }
+  return sh.getRange(r, 2).getDisplayValue() === fbHash_(key) ? { ok: true } : { ok: false, why: 'other' };
 }
 
 // 차시별 제출 공통: 이름 확인 → 시각 기록 → 해당 탭에 한 줄 추가(없으면 머리글과 함께 탭 생성)
@@ -300,6 +365,7 @@ function appendLesson_(data, sheetName, headers, fields) {
   } finally {
     lock.releaseLock();
   }
+  fbKeyBind_(data);
   return { ok: true, timestamp: data.timestamp };
 }
 
@@ -318,6 +384,7 @@ function submit_(data) {
   } finally {
     lock.releaseLock();
   }
+  fbKeyBind_(data);
   return { ok: true };
 }
 

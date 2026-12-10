@@ -612,7 +612,7 @@
                             </p>
                             <p>
                                 황태자 부부는 오늘 아침 보스니아의 수도 
-                                <select id="news-blank-1" class="bg-amber-100 border-2 border-red-800 rounded px-2 py-0.5 font-sans font-bold text-red-900 focus:outline-none shadow-sm">
+                                <select id="news-blank-1" aria-label="신문 빈칸 ① 사건 장소" class="bg-amber-100 border-2 border-red-800 rounded px-2 py-0.5 font-sans font-bold text-red-900 focus:outline-none shadow-sm">
                                     <option value="">[ ① 사건 장소 선택 ]</option>
                                     <option value="사라예보">사라예보</option>
                                     <option value="베르사유">베르사유</option>
@@ -622,7 +622,7 @@
                             </p>
                             <p>
                                 이 청년은 
-                                <select id="news-blank-2" class="bg-amber-100 border-2 border-red-800 rounded px-2 py-0.5 font-sans font-bold text-red-900 focus:outline-none shadow-sm">
+                                <select id="news-blank-2" aria-label="신문 빈칸 ② 소속 민족" class="bg-amber-100 border-2 border-red-800 rounded px-2 py-0.5 font-sans font-bold text-red-900 focus:outline-none shadow-sm">
                                     <option value="">[ ② 소속 민족 선택 ]</option>
                                     <option value="세르비아계">세르비아계</option>
                                     <option value="영국계">영국계</option>
@@ -1236,7 +1236,7 @@
                                 <div class="font-black text-amber-400 mb-1">① 서부 전선 (1914~)</div>
                                 <p class="text-gray-200 leading-relaxed">
                                     전쟁 초반 독일군이 빠르게 진격 → 연합군 군대의 저지(<strong>마른 전투</strong>) → 4년여간 이어진 
-                                    <select id="ch3-blank-1" class="bg-gray-950 border border-amber-500 rounded px-2 py-1 text-amber-300 font-bold">
+                                    <select id="ch3-blank-1" aria-label="빈칸 1" class="bg-gray-950 border border-amber-500 rounded px-2 py-1 text-amber-300 font-bold">
                                         <option value="">[선택]</option>
                                         <option value="참호전">참호전(장기전)</option>
                                         <option value="기마전">기마전(단기전)</option>
@@ -1248,7 +1248,7 @@
                                 <div class="font-black text-amber-400 mb-1">② 동부 전선 (1917)</div>
                                 <p class="text-gray-200 leading-relaxed">
                                     독일의 러시아 공격 → 1917년 러시아 내부에서 
-                                    <select id="ch3-blank-2" class="bg-gray-950 border border-amber-500 rounded px-2 py-1 text-amber-300 font-bold">
+                                    <select id="ch3-blank-2" aria-label="빈칸 2" class="bg-gray-950 border border-amber-500 rounded px-2 py-1 text-amber-300 font-bold">
                                         <option value="">[선택]</option>
                                         <option value="혁명">혁명(러시아 혁명)</option>
                                         <option value="산업 박람회">산업 박람회</option>
@@ -1260,7 +1260,7 @@
                                 <div class="font-black text-amber-400 mb-1">③ 미국의 참전 (1917)</div>
                                 <p class="text-gray-200 leading-relaxed">
                                     영국의 해상 봉쇄 → 독일의 
-                                    <select id="ch3-blank-3" class="bg-gray-950 border border-amber-500 rounded px-2 py-1 text-amber-300 font-bold">
+                                    <select id="ch3-blank-3" aria-label="빈칸 3" class="bg-gray-950 border border-amber-500 rounded px-2 py-1 text-amber-300 font-bold">
                                         <option value="">[선택]</option>
                                         <option value="무제한 잠수함 작전">무제한 잠수함 작전</option>
                                         <option value="대륙 봉쇄령">대륙 봉쇄령</option>
@@ -1555,18 +1555,18 @@
                         <div class="grid grid-cols-2 gap-3 mb-3">
                             <div>
                                 <label class="text-xs text-gray-400 block mb-1">학번 (예: 20315)</label>
-                                <input type="text" id="student-id" oninput="updateCertificate()" placeholder="학번 입력" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-sm text-white focus:border-amber-500 focus:outline-none">
+                                <input type="text" id="student-id" aria-label="학번" oninput="updateCertificate()" placeholder="학번 입력" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-sm text-white focus:border-amber-500 focus:outline-none">
                             </div>
                             <div>
                                 <label class="text-xs text-gray-400 block mb-1">이름</label>
-                                <input type="text" id="student-name" oninput="updateCertificate()" placeholder="이름 입력" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-sm text-white focus:border-amber-500 focus:outline-none">
+                                <input type="text" id="student-name" aria-label="이름" oninput="updateCertificate()" placeholder="이름 입력" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-sm text-white focus:border-amber-500 focus:outline-none">
                             </div>
                         </div>
                         <div>
                             <label class="text-xs text-gray-400 block mb-1">
                                 [역사 생각 쓰기] 베르사유 조약은 진정한 평화를 가져왔을까요? 내가 느낀 교훈은?
                             </label>
-                            <textarea id="student-reflection" oninput="updateCertificate()" rows="2" placeholder="예: 승전국 중심의 가혹한 보복은 또 다른 갈등의 씨앗이 된다는 점을 깨달았다." class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-sm text-white focus:border-amber-500 focus:outline-none"></textarea>
+                            <textarea id="student-reflection" aria-label="배우고 느낀 점" oninput="updateCertificate()" rows="2" placeholder="예: 승전국 중심의 가혹한 보복은 또 다른 갈등의 씨앗이 된다는 점을 깨달았다." class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-sm text-white focus:border-amber-500 focus:outline-none"></textarea>
                         </div>
                     </div>
 
@@ -1630,7 +1630,7 @@
                         <h3 class="text-lg sm:text-xl font-black text-white">수업 PPT 연계 시네마틱 영상 극장 & 실제 사료실</h3>
                     </div>
                 </div>
-                <button onclick="closeArchiveModal()" class="fx-btn w-9 h-9 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 flex items-center justify-center">
+                <button onclick="closeArchiveModal()" aria-label="닫기" class="fx-btn w-9 h-9 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 flex items-center justify-center">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
@@ -1647,7 +1647,7 @@
                 <div class="aspect-video w-full bg-black relative">
                     <iframe id="youtube-iframe-player" 
                             class="w-full h-full"
-                            src="https://www.youtube.com/embed/ACaZGmovGGw?rel=0" 
+                            src="https://www.youtube-nocookie.com/embed/ACaZGmovGGw?rel=0" 
                             title="제1차 세계 대전 역사 영상 플레이어"
                             frameborder="0" 
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
@@ -1752,7 +1752,7 @@
             <h4 id="toast-title" class="font-black text-sm text-amber-300">알림</h4>
             <p id="toast-msg" class="text-xs text-gray-200 mt-0.5 leading-relaxed"></p>
         </div>
-        <button onclick="hideToast()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="hideToast()" aria-label="알림 닫기" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
     </div>
 
     <!-- ==================== 스크립트: GSAP 애니메이션, 파티클 엔진, Web Audio SFX, 시뮬레이터 ==================== -->
@@ -4660,7 +4660,7 @@
             state.countries.forEach(c => {
                 const isAlliance = c.bloc === 'alliance';
                 const iconHtml = `
-                    <div id="pin-ch1-${c.id}" class="tactical-marker-pin px-2.5 py-1 ${isAlliance ? 'bg-orange-600' : 'bg-teal-600'}">
+                    <div id="pin-ch1-${c.id}" class="tactical-marker-pin px-2.5 py-1 ${isAlliance ? 'bg-orange-700' : 'bg-teal-700'}">
                         <i class="fa-solid fa-star text-[9px] mr-1 text-amber-200"></i>${c.name} (${c.capital})
                     </div>
                 `;
@@ -5601,7 +5601,7 @@
         function loadTheaterVideo(videoId, titleText) {
             playSFX('click');
             const player = document.getElementById('youtube-iframe-player');
-            player.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+            player.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
             document.getElementById('theater-now-playing').innerHTML = `<i class="fa-solid fa-film"></i><span>현재 재생 중: [${titleText}]</span>`;
         }
 
@@ -5645,5 +5645,25 @@ window.LESSON_SUBMIT={lesson:1,action:'submit1',bottom:64,
 <script src="../assets/submit-widget.js"></script>
 <a href="../" aria-label="수업 목록으로" style="position:fixed;left:12px;bottom:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(15,23,42,.92);color:#fff;border:1px solid rgba(245,158,11,.55);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1.2;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)">← 수업 목록</a>
 <script src="../assets/live.js" defer></script>
+<script>
+/* 접근성: 눌러서 쓰는 카드(div onclick)를 키보드(Tab·Enter·Space)로도 쓸 수 있게 */
+(function(){
+  function fix(){
+    document.querySelectorAll('div[onclick],span[onclick],li[onclick]').forEach(function(el){
+      if (el.dataset.kbd || el.id==='lightbox-modal') return;
+      if (/stopPropagation\(\)\s*;?\s*$/.test(el.getAttribute('onclick')||'')) return;
+      el.dataset.kbd='1';
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex','0');
+      if (!el.hasAttribute('role')) el.setAttribute('role','button');
+      el.addEventListener('keydown', function(e){
+        if (e.target!==el) return;
+        if (e.key==='Enter' || e.key===' '){ e.preventDefault(); el.click(); }
+      });
+    });
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', fix); else fix();
+  setTimeout(fix, 1500);
+})();
+</script>
 </body>
 </html>

@@ -409,7 +409,7 @@
         <div class="max-w-4xl w-full bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
                 <h3 id="lightbox-title" class="text-sm font-bold text-white">역사 사진 크게 보기</h3>
-                <button onclick="closeLightbox()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                <button onclick="closeLightbox()" aria-label="닫기" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -428,7 +428,7 @@
                     <i class="fa-solid fa-trophy text-lg"></i>
                     <h3 class="font-black text-base">제2차 세계대전 핵심 정리 퀴즈</h3>
                 </div>
-                <button onclick="closeQuizModal()" class="w-8 h-8 rounded-full bg-black/20 hover:bg-black/30 text-slate-950 flex items-center justify-center font-bold">
+                <button onclick="closeQuizModal()" aria-label="닫기" class="w-8 h-8 rounded-full bg-black/20 hover:bg-black/30 text-slate-950 flex items-center justify-center font-bold">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -1094,7 +1094,7 @@
 
             // 3. Photo Media (Multi-stage Reliable Historical Image Loader)
             loadReliableHistoricalPhoto(ev);
-            document.getElementById('event-image-caption').textContent = ev.imageCaption;
+            document.getElementById('event-image-caption').textContent = ev.imageCaption + photoCredit(ev.imageUrl);
             document.getElementById('google-img-search-btn').href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(ev.googleImgQuery)}`;
 
             // 4. Video Briefing & Curated Links
@@ -1486,12 +1486,44 @@
             ansBox.classList.toggle('hidden');
         }
 
+        // 사진 출처 (위키미디어 공용, 2026-11-11 파일·라이선스 확인)
+        const PHOTO_CREDITS = {
+            e01: { by: '작자 미상', lic: '퍼블릭 도메인', file: 'Schleswig_Holstein_firing_Westerplatte_September_1939.jpg' },
+            e02: { by: '하인리히 호프만(추정)', lic: '퍼블릭 도메인', file: 'Hitler_in_Paris,_23_June_1940.jpg' },
+            e03: { by: '허버트 메이슨', lic: '퍼블릭 도메인', file: 'St_Paul%27s_Survives.jpg' },
+            e04: { by: 'tormentor4555', lic: '퍼블릭 도메인(PDM)', file: 'WW2_Wehrmacht_German_soldiers_following_horse_drawn_carts_during_operation_Barbarossa_June-July_1941.jpg' },
+            e05: { by: '일본 해군', lic: '퍼블릭 도메인', file: 'Attack_on_Pearl_Harbor_Japanese_planes_view.jpg' },
+            e05b: { by: '작자 미상(미국 국립문서보관소)', lic: '퍼블릭 도메인', file: 'The_USS_Arizona_(BB-39)_burning_after_the_Japanese_attack_on_Pearl_Harbor_-_NARA_195617_-_Edit.jpg' },
+            e06: { by: '공식 사진(작자 미상)', lic: '퍼블릭 도메인', file: 'Surrender_Singapore.jpg' },
+            e07: { by: '오니와 기요시', lic: '퍼블릭 도메인', file: 'Japanese_aircraft_carrier_Hiryu_adrift_and_burning_on_5_June_1942_(NH_73065).jpg' },
+            e07b: { by: '미국 해군 VS-8 정찰 비행대', lic: '퍼블릭 도메인', file: 'SBD-3_Dauntless_bombers_of_VS-8_over_the_burning_Japanese_cruiser_Mikuma_on_6_June_1942.jpg' },
+            e08: { by: '게오르기 젤마(RIA Novosti)', lic: 'CC BY-SA 3.0', file: 'RIAN_archive_44732_Soviet_soldiers_attack_house.jpg' },
+            e09: { by: 'Logaritmo', lic: '퍼블릭 도메인', file: 'Auschwitz_I_entrance_snow.jpg' },
+            e10: { by: '로버트 F. 사전트(미국 해안 경비대)', lic: '퍼블릭 도메인', file: 'Into_the_Jaws_of_Death_23-0455M_edit.jpg' },
+            e11: { by: '예브게니 할데이', lic: '퍼블릭 도메인', file: 'Raising_a_flag_over_the_Reichstag_2.jpg' },
+            e12: { by: '조지 R. 캐런 / 찰스 레비', lic: '퍼블릭 도메인', file: 'Atomic_bombing_of_Japan.jpg' },
+            e12b: { by: '찰스 레비', lic: '퍼블릭 도메인', file: 'Nagasakibomb.jpg' }
+        };
+        function photoCredit(src) {
+            const m = String(src || '').match(/img\/(e\d+b?)\.jpg/);
+            const c = m && PHOTO_CREDITS[m[1]];
+            return c ? ` · 사진: ${c.by}, ${c.lic}, 위키미디어 공용` : '';
+        }
+        function photoCreditUrl(src) {
+            const m = String(src || '').match(/img\/(e\d+b?)\.jpg/);
+            const c = m && PHOTO_CREDITS[m[1]];
+            return c ? 'https://commons.wikimedia.org/wiki/File:' + c.file : '';
+        }
+
         function openLightbox() {
             const ev = ww2Events[currentIndex];
             const currentDisplayedSrc = document.getElementById('event-image').src;
             document.getElementById('lightbox-title').textContent = `${ev.step}. ${ev.title}`;
             document.getElementById('lightbox-img').src = currentDisplayedSrc || ev.imageUrl;
-            document.getElementById('lightbox-caption').textContent = ev.imageCaption;
+            const cap = document.getElementById('lightbox-caption');
+            cap.textContent = ev.imageCaption + photoCredit(currentDisplayedSrc || ev.imageUrl);
+            const cu = photoCreditUrl(currentDisplayedSrc || ev.imageUrl);
+            if (cu) { const a = document.createElement('a'); a.href = cu; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' (원본·라이선스 보기)'; a.style.textDecoration = 'underline'; cap.appendChild(a); }
             const modal = document.getElementById('lightbox-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');

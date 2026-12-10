@@ -245,6 +245,52 @@
     };
   })();
 
+  /* ---------- 피드백 확인 키: 제출·피드백 확인에 이 기기의 무작위 키를 함께 보냄 ----------
+     (같은 반 친구가 학반·번호·이름만 넣어 남의 평가를 보지 못하게. 학생은 따로 입력할 것 없음) */
+  function fbKey(){
+    var k = ls('pc-fbkey');
+    if (!k || k.length < 16){
+      var a = new Uint8Array(16);
+      try { crypto.getRandomValues(a); } catch(e){ for (var i=0;i<16;i++) a[i]=Math.floor(Math.random()*256); }
+      k = Array.prototype.map.call(a, function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
+      ls('pc-fbkey', k);
+    }
+    return k;
+  }
+  window.PC_FBKEY = fbKey;
+  if (window.fetch){
+    var kf = window.fetch.bind(window);
+    window.fetch = function(url, opt){
+      try{
+        if (String(url).indexOf('script.google.com/macros')>-1 && opt && typeof opt.body==='string'){
+          var b = JSON.parse(opt.body);
+          if (b && (/^submit/.test(b.action||'submit') || b.action==='myFeedback') && !b.fbKey){
+            b.fbKey = fbKey(); opt = Object.assign({}, opt, {body: JSON.stringify(b)});
+          }
+        }
+      }catch(e){}
+      return kf(url, opt);
+    };
+  }
+
+  /* ---------- 개인정보 안내: 이름을 받는 칸 아래에 한 줄 ---------- */
+  var PRIVACY_SUBMIT = '🔒 학반·번호·이름과 쓴 글은 선생님이 수업 활동을 확인하고 평가하는 데만 써요. 선생님 구글 시트에만 저장하고, 학년도가 끝나면 지워요. 다른 개인정보(전화번호·주소 등)는 쓰지 마세요.';
+  var PRIVACY_LIVE = '🔒 학반·번호·이름은 수업 중 손 들기와 참여 확인에만 써요. 연결을 끊거나 선생님이 수업 방을 닫으면 지워져요.';
+  function privacyNotes(){
+    ['stName','input-name','lsw-name','wName','lvName'].forEach(function(id){
+      var inp = document.getElementById(id); if (!inp || inp.dataset.pnote) return;
+      inp.dataset.pnote = '1';
+      var box = inp.parentElement && inp.parentElement.parentElement; if (!box) return;
+      var p = document.createElement('p'); p.className = 'pc-privacy';
+      p.textContent = id==='lvName' ? PRIVACY_LIVE : PRIVACY_SUBMIT;
+      p.style.cssText = 'margin:6px 0 2px;font-size:12.5px;line-height:1.5;color:inherit;font-weight:500;word-break:keep-all';
+      box.parentNode.insertBefore(p, box.nextSibling);
+    });
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', privacyNotes); else privacyNotes();
+  try { new MutationObserver(function(){ privacyNotes(); }).observe(document.body || document.documentElement, {childList:true}); } catch(e){}
+  setTimeout(privacyNotes, 1500);
+
   /* ---------- 시연 모드: 제출을 저장하지 않음 ---------- */
   if (DEMO && window.fetch){
     var of = window.fetch.bind(window);

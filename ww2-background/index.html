@@ -132,7 +132,7 @@
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-600 text-white tracking-wider">중학교 역사① Ⅵ-01-3</span>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-700 text-white tracking-wider">중학교 역사① Ⅵ-01-3</span>
                             <span class="text-xs text-amber-300 font-medium">세계 대전과 국제 질서의 변화</span>
                         </div>
                         <h1 class="text-lg sm:text-xl font-black tracking-tight text-white mt-0.5">
@@ -963,15 +963,15 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-300 mb-1">학년 / 반 <span class="text-rose-400">*</span></label>
-                            <input type="text" id="input-class" required placeholder="예: 2학년 2반 (또는 3-2)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold focus:outline-none focus:border-amber-400">
+                            <input type="text" id="input-class" aria-label="학반" required placeholder="예: 2학년 2반 (또는 3-2)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold focus:outline-none focus:border-amber-400">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-300 mb-1">번호 <span class="text-rose-400">*</span></label>
-                            <input type="number" id="input-number" required min="1" max="99" placeholder="예: 15" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold focus:outline-none focus:border-amber-400">
+                            <input type="number" id="input-number" aria-label="번호" required min="1" max="99" placeholder="예: 15" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold focus:outline-none focus:border-amber-400">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-300 mb-1">이름 <span class="text-rose-400">*</span></label>
-                            <input type="text" id="input-name" required placeholder="이름을 입력하세요" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold focus:outline-none focus:border-amber-400">
+                            <input type="text" id="input-name" aria-label="이름" required placeholder="이름을 입력하세요" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold focus:outline-none focus:border-amber-400">
                         </div>
                     </div>
                 </div>
@@ -1031,7 +1031,7 @@
                                 <button type="button" onclick="insertKeyword('input-q2', '팽창 정책과 대외 침략 정당화')" class="text-xs px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border border-indigo-200 transition">+ 대외 침략 정당화</button>
                                 <button type="button" onclick="insertKeyword('input-q2', '개인의 희생 강요')" class="text-xs px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border border-indigo-200 transition">+ 개인의 희생 강요</button>
                             </div>
-                            <textarea id="input-q2" required rows="3" placeholder="[자료 1]과 [자료 2]를 종합하여 알 수 있는 전체주의 국가의 특징을 서술해 보세요." class="w-full p-4 rounded-xl border-2 border-stone-300 text-slate-900 text-sm leading-relaxed focus:outline-none focus:border-indigo-600"></textarea>
+                            <textarea id="input-q2" aria-label="탐구 2 서술" required rows="3" placeholder="[자료 1]과 [자료 2]를 종합하여 알 수 있는 전체주의 국가의 특징을 서술해 보세요." class="w-full p-4 rounded-xl border-2 border-stone-300 text-slate-900 text-sm leading-relaxed focus:outline-none focus:border-indigo-600"></textarea>
                         </div>
                     </div>
 
@@ -1080,11 +1080,14 @@
                                         <button type="button" onclick="switchChatPersona('both')" id="persona-btn-both" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
                                             ⚡ 무솔리니+히틀러 동시 토론
                                         </button>
-                                        <button type="button" onclick="resetDebateChat()" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-rose-900 text-slate-400 hover:text-white transition" title="대화 새로고침">
+                                        <button type="button" onclick="resetDebateChat()" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-rose-900 text-slate-300 hover:text-white transition" title="대화 새로고침" aria-label="대화 새로고침">
                                             <i class="fa-solid fa-rotate-right"></i>
                                         </button>
                                     </div>
                                 </div>
+
+                                <!-- 생성형 AI 고지 (AI 기본법) -->
+                                <p class="px-4 py-2 bg-slate-950 border-b border-slate-800 text-[12px] leading-relaxed text-slate-200">🤖 이 챗봇의 답은 <b class="text-amber-300">생성형 AI(구글 Gemini)가 만든 글</b>이에요. 실제 인물의 말이 아니고, 사실과 다를 수 있으니 교과서로 꼭 확인하세요. 대화에는 이름·연락처 같은 개인정보를 쓰지 마세요.</p>
 
                                 <!-- Chat Messages Scroll Window -->
                                 <div id="debate-chat-messages" class="p-4 space-y-3 max-h-[340px] min-h-[240px] overflow-y-auto bg-slate-900/95 text-xs sm:text-sm">
@@ -1101,7 +1104,7 @@
                                     </div>
 
                                     <div class="flex gap-2">
-                                        <input type="text" id="debate-chat-input" onkeydown="if(event.key==='Enter'){event.preventDefault(); sendDebateChatMessage();}" placeholder="무솔리니·히틀러의 주장에 반박하는 메시지를 입력하세요..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400">
+                                        <input type="text" id="debate-chat-input" aria-label="챗봇에게 보낼 반박 메시지" onkeydown="if(event.key==='Enter'){event.preventDefault(); sendDebateChatMessage();}" placeholder="무솔리니·히틀러의 주장에 반박하는 메시지를 입력하세요..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400">
                                         <button type="button" id="debate-send-btn" onclick="sendDebateChatMessage()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shrink-0 transition flex items-center gap-1.5">
                                             <i class="fa-solid fa-paper-plane"></i>
                                             <span>반박 전송</span>
@@ -1303,9 +1306,9 @@
                     <div class="flex flex-wrap items-center gap-2 flex-1">
                         <div class="relative flex-1 min-w-[200px]">
                             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                            <input type="text" id="filter-search" oninput="renderSubmissionsTable()" placeholder="학반, 이름, 반박글 키워드로 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm focus:outline-none focus:border-slate-900">
+                            <input type="text" id="filter-search" aria-label="제출 검색" oninput="renderSubmissionsTable()" placeholder="학반, 이름, 반박글 키워드로 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm focus:outline-none focus:border-slate-900">
                         </div>
-                        <select id="filter-class" onchange="renderSubmissionsTable()" class="px-3 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm font-bold text-slate-700 bg-white">
+                        <select id="filter-class" aria-label="학급 고르기" onchange="renderSubmissionsTable()" class="px-3 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm font-bold text-slate-700 bg-white">
                             <option value="ALL">전체 학급 보기</option>
                         </select>
                     </div>
@@ -1364,7 +1367,7 @@
                     <span class="px-3 py-1 rounded-full bg-white text-rose-800 text-xs font-black">예시 답안</span>
                     <h3 class="text-lg font-black">PPT 공식 예시 답안 확인하기 (우리 해 보자 1~3번)</h3>
                 </div>
-                <button onclick="closeExemplarModal()" class="w-8 h-8 rounded-full bg-rose-800 hover:bg-rose-900 text-white flex items-center justify-center">
+                <button onclick="closeExemplarModal()" aria-label="닫기" class="w-8 h-8 rounded-full bg-rose-800 hover:bg-rose-900 text-white flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -1404,7 +1407,7 @@
                     <i class="fa-solid fa-table-cells text-xl"></i>
                     <h3 class="text-lg font-black">교사용 구글 시트(Google Sheets) 실시간 자동 기록 설정</h3>
                 </div>
-                <button onclick="closeGoogleSheetSetupModal()" class="w-8 h-8 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white flex items-center justify-center">
+                <button onclick="closeGoogleSheetSetupModal()" aria-label="닫기" class="w-8 h-8 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -1475,7 +1478,7 @@
                     <span class="px-2.5 py-0.5 rounded bg-amber-400 text-slate-950 text-xs font-black">STUDENT GUIDE</span>
                     <h3 class="text-base sm:text-lg font-black">학생용 웹앱 사용 방법 안내 (노트북·휴대폰 공통)</h3>
                 </div>
-                <button onclick="closeStudentGuideModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center">
+                <button onclick="closeStudentGuideModal()" aria-label="닫기" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -1525,22 +1528,22 @@
         <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border-2 border-amber-500 overflow-hidden">
             <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
                 <h3 class="text-base font-black"><i class="fa-solid fa-id-card text-amber-400 mr-2"></i>나의 학번 / 이름 설정</h3>
-                <button onclick="closeStudentProfileModal()" class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center">
+                <button onclick="closeStudentProfileModal()" aria-label="닫기" class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
             <div class="p-6 space-y-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">학년 / 반</label>
-                    <input type="text" id="modal-input-class" placeholder="예: 2학년 1반" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold">
+                    <input type="text" id="modal-input-class" aria-label="학반" placeholder="예: 2학년 1반" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">번호</label>
-                    <input type="number" id="modal-input-number" placeholder="예: 12" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold">
+                    <input type="number" id="modal-input-number" aria-label="번호" placeholder="예: 12" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">이름</label>
-                    <input type="text" id="modal-input-name" placeholder="예: 홍길동" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold">
+                    <input type="text" id="modal-input-name" aria-label="이름" placeholder="예: 홍길동" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold">
                 </div>
                 <button onclick="saveStudentProfileFromModal()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition">
                     저장하기
@@ -2811,5 +2814,25 @@
     </script>
 <a href="../" aria-label="수업 목록으로" style="position:fixed;left:12px;bottom:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(15,23,42,.92);color:#fff;border:1px solid rgba(245,158,11,.55);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1.2;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)">← 수업 목록</a>
 <script src="../assets/live.js" defer></script>
+<script>
+/* 접근성: 눌러서 쓰는 카드(div onclick)를 키보드(Tab·Enter·Space)로도 쓸 수 있게 */
+(function(){
+  function fix(){
+    document.querySelectorAll('div[onclick],span[onclick],li[onclick]').forEach(function(el){
+      if (el.dataset.kbd || el.id==='lightbox-modal') return;
+      if (/stopPropagation\(\)\s*;?\s*$/.test(el.getAttribute('onclick')||'')) return;
+      el.dataset.kbd='1';
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex','0');
+      if (!el.hasAttribute('role')) el.setAttribute('role','button');
+      el.addEventListener('keydown', function(e){
+        if (e.target!==el) return;
+        if (e.key==='Enter' || e.key===' '){ e.preventDefault(); el.click(); }
+      });
+    });
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', fix); else fix();
+  setTimeout(fix, 1500);
+})();
+</script>
 </body>
 </html>
