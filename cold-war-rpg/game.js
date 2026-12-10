@@ -1830,7 +1830,12 @@ var UI = window.CWUI = {
   renderPart: function (part, body) {
     if (part.type === 'match') {
       body.innerHTML = part.items.map(function (it, i) { return '<div class="mrow"><span>' + esc(it.t) + '</span><select class="sel" data-i="' + i + '"><option value="">고르기</option>' + part.options.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('') + '</select></div>'; }).join('');
-      return function () { var ok = true, empty = false; body.querySelectorAll('select').forEach(function (s) { if (!s.value) empty = true; if (s.value !== part.items[+s.dataset.i].a) ok = false; }); return empty ? null : ok; };
+      return function () {
+        var ok = true, empty = false, sels = body.querySelectorAll('select');
+        sels.forEach(function (s) { if (!s.value) empty = true; if (s.value !== part.items[+s.dataset.i].a) ok = false; });
+        if (!empty && part.mark) sels.forEach(function (s) { var g = s.value === part.items[+s.dataset.i].a; s.classList.toggle('good', g); s.classList.toggle('bad', !g); });
+        return empty ? null : ok;
+      };
     }
     if (part.type === 'sort') {
       var pick = {};
