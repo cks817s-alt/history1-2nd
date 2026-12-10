@@ -1243,159 +1243,302 @@ class Photo extends Phaser.Scene {
   }
 }
 
-/* ---------------- 미니게임 ⑥ 1966 베트남 종군 기자 현장 취재 ---------------- */
-// 총을 쏘는 게임이 아니다. 들고 가는 것은 사진기뿐. 경계등 불빛과 포탄이 떨어질 곳(붉은 원)을 피해 세 장면을 기록한다.
-// 그림은 특정 군대·인물을 그리지 않은 일반적인 모습이고, 찍을 때마다 같은 시기의 실제 기록 사진으로 '인화'된다.
+/* ---------------- 미니게임 ⑥ 베트남 전쟁 종군 기자 현장 취재(2구역) ---------------- */
+// 총을 쏘는 게임이 아니다. 기자가 들고 가는 것은 사진기뿐.
+// 1구역(밤의 정글 마을): 경계등·포탄·총알을 피해 3장 → 2구역(교전 지역): 빗발치는 총알·포탄을 피해 3장.
+// 총알은 화면 밖에서 날아오는 예광탄 줄기로만 그리고, 쏘는 사람·맞는 사람은 그리지 않는다. 맞을 뻔하면 뒤로 물러날 뿐이다.
+// 그림은 일반적인 모습이고, 찍을 때마다 같은 시기의 실제 기록 사진(퍼블릭 도메인/CC0)으로 '인화'된다.
 // 플레이어는 결과를 바꾸지 못한다(전쟁은 1975년 북베트남의 승리와 통일로 끝남 — 교과서 219쪽).
-var VN_SHOTS = [
-  { t: '마을 사람들', s: '마을', x: 88, y: 84, r: 20, img: 'img/scenes/vn_village.jpg', when: '1965년',
-    head: '냉전이 아시아에서는 실제 전쟁(열전)이 되었어요',
-    cap: '전쟁을 피해 피란민 수용소에 머무르는 베트남의 노부부(1965년).', credit: '미국 국립 문서 기록 관리청 · 퍼블릭 도메인' },
-  { t: '여러 나라 국기가 걸린 건물', s: '국기 건물', x: 420, y: 82, r: 22, img: 'img/scenes/vn_flags.jpg', when: '1966년 · 사이공',
-    head: '여러 나라가 참전하면서 국제전이 되었어요',
-    cap: '남베트남 편에서 참전한 여러 나라의 국기가 걸린 사이공의 군사 본부 건물(1966년).', credit: 'Gerald Westbury(오스트레일리아 전쟁 기념관) · CC0' },
-  { t: '헬리콥터 착륙장', s: '착륙장', x: 410, y: 214, r: 24, img: 'img/scenes/vn_heli.jpg', when: '1966년',
-    head: '미국은 남베트남을 지원했어요',
-    cap: '병사들을 태우고 착륙장으로 날아가는 미군 헬리콥터들(1966년).', credit: 'James K. F. Dung(미국 육군) · 퍼블릭 도메인' }
+var VN_NS = 6;
+var VN_ST = [
+  { title: '1966 베트남 · 1구역 밤의 정글 마을', night: 1, heli: 1, limit: 100, alert: 0.35, shell: [3.4, 5.4], start: { x: 26, y: 246 },
+    shots: [
+      { t: '마을 사람들', s: '마을', x: 88, y: 84, r: 20, img: 'img/scenes/vn_village.jpg', when: '1965년', of: VN_NS,
+        head: '냉전이 아시아에서는 실제 전쟁(열전)이 되었어요',
+        cap: '전쟁을 피해 피란민 수용소에 머무르는 베트남의 노부부(1965년).', credit: '미국 국립 문서 기록 관리청 · 퍼블릭 도메인' },
+      { t: '여러 나라 국기가 걸린 건물', s: '국기 건물', x: 420, y: 82, r: 22, img: 'img/scenes/vn_flags.jpg', when: '1966년 · 사이공', of: VN_NS,
+        head: '여러 나라가 참전하면서 국제전이 되었어요',
+        cap: '남베트남 편에서 참전한 여러 나라의 국기가 걸린 사이공의 군사 본부 건물(1966년).', credit: 'Gerald Westbury(오스트레일리아 전쟁 기념관) · CC0' },
+      { t: '헬리콥터 착륙장', s: '착륙장', x: 410, y: 214, r: 24, img: 'img/scenes/vn_heli.jpg', when: '1966년', of: VN_NS,
+        head: '미국은 남베트남을 지원했어요',
+        cap: '병사들을 태우고 착륙장으로 날아가는 미군 헬리콥터들(1966년).', credit: 'James K. F. Dung(미국 육군) · 퍼블릭 도메인' }
+    ],
+    path: [[[26, 246], [90, 200], [88, 84]], [[90, 200], [250, 112], [420, 84]], [[250, 112], [300, 196], [410, 214]]],
+    paddy: [[118, 168, 104, 64], [284, 222, 92, 42], [20, 124, 50, 40], [300, 20, 64, 46]],
+    bush: [[58, 226, 10], [92, 166, 10], [86, 108, 9], [140, 186, 10], [176, 150, 11], [226, 146, 10], [268, 150, 10], [300, 92, 10],
+      [350, 80, 10], [382, 100, 9], [292, 184, 10], [338, 204, 10], [372, 170, 9], [48, 70, 9], [206, 210, 10], [440, 150, 10]],
+    tower: [{ x: 200, y: 160, range: 108, half: 0.36, sp: 1.05, ph: 0 }, { x: 330, y: 150, range: 74, half: 0.34, sp: -0.95, ph: 2.2 },
+      { x: 150, y: 232, range: 70, half: 0.32, sp: 0.8, ph: 4 }],
+    lane: [{ a: [0, 128], b: [330, 128], w: 8, idle: [3.5, 6] }],
+    fox: [[98, 130, 9], [232, 128, 9]] },
+  { title: '베트남 전쟁 · 2구역 총알이 빗발치는 교전 지역', night: 0, limit: 100, alert: 0.35, shell: [3.0, 4.6], start: { x: 24, y: 244 }, river: 1,
+    shots: [
+      { t: '개울을 건너는 병사들', s: '개울', x: 130, y: 118, r: 20, img: 'img/scenes/vn_wade.jpg', when: '1966년', of: VN_NS,
+        head: '1964년에 전쟁이 일어났어요',
+        cap: '물에 몸을 담근 채 정글 속 개울을 건너는 미국 해병대(1966년).', credit: '미국 해병대 · 퍼블릭 도메인' },
+      { t: '총격 속에 달려가는 병사', s: '총격 현장', x: 262, y: 206, r: 20, img: 'img/scenes/vn_cover.jpg', when: '1968년 · 사이공', of: VN_NS,
+        head: '공산주의 북베트남과 미국이 지원한 남베트남이 맞서 싸웠어요',
+        cap: '총격이 벌어진 사이공 거리에서, 동료가 지켜 주는 가운데 길에 떨어진 탄약을 가지러 달려가는 미군(1968년).', credit: 'James Egan(미국 육군) · 퍼블릭 도메인' },
+      { t: '피란민을 태운 헬리콥터', s: '헬기장', x: 404, y: 106, r: 22, img: 'img/scenes/vn_1975.jpg', when: '1975년 4월 29일', of: VN_NS,
+        head: '1975년, 북베트남이 승리하여 베트남은 통일되었어요',
+        cap: '전쟁이 끝날 무렵, 남베트남을 떠나는 피란민들을 태우고 미국 항공모함에 내린 헬리콥터(1975년 4월 29일).', credit: '미국 해군 · 퍼블릭 도메인' }
+    ],
+    path: [[[24, 244], [70, 214], [128, 206], [262, 206]], [[128, 206], [112, 160], [130, 118]], [[262, 206], [300, 164], [300, 108], [404, 106]]],
+    paddy: [[30, 100, 56, 42], [150, 226, 44, 34]],
+    bush: [], tower: [],
+    lane: [{ a: [0, 168], b: [330, 168], w: 8, idle: [2, 3.6] }, { a: [210, VH], b: [210, 46], w: 8, idle: [2.2, 4] }, { a: [VW, 142], b: [280, 142], w: 8, idle: [1.8, 3.4] }],
+    fox: [[106, 168, 9], [284, 168, 9], [210, 188, 9], [318, 142, 9]],
+    ruins: [[322, 56, 58, 34], [392, 52, 80, 30], [322, 124, 60, 52], [398, 124, 76, 52], [322, 190, 60, 66], [398, 190, 76, 66], [222, 222, 26, 28]],
+    smoke: [[352, 150], [436, 214], [236, 230], [430, 66]] }
 ];
-var VN_START = { x: 26, y: 246 };
-var VN_PATH = [[[26, 246], [90, 200], [88, 84]], [[90, 200], [250, 112], [420, 84]], [[250, 112], [300, 196], [410, 214]]];
-var VN_PADDY = [[118, 168, 104, 64], [284, 222, 92, 42], [20, 124, 50, 40], [300, 20, 64, 46]];
-var VN_BUSH = [[58, 226, 10], [92, 166, 10], [86, 118, 10], [140, 186, 10], [176, 150, 11], [226, 128, 10], [268, 150, 10], [300, 92, 10],
-  [350, 80, 10], [382, 100, 9], [292, 184, 10], [338, 204, 10], [372, 170, 9], [48, 70, 9], [206, 210, 10], [440, 150, 10]];
-var VN_TOWER = [{ x: 200, y: 160, range: 92, half: 0.3, sp: 0.85, ph: 0 }, { x: 345, y: 132, range: 64, half: 0.34, sp: -0.7, ph: 2.2 }];
 function segDist(px, py, a, b) {
   var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Phaser.Math.Clamp(((px - a[0]) * dx + (py - a[1]) * dy) / l, 0, 1) : 0;
   return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
 }
-function nearPath(px, py, m) { return VN_PATH.some(function (p) { for (var i = 0; i < p.length - 1; i++) if (segDist(px, py, p[i], p[i + 1]) < m) return true; return false; }); }
+function nearPath(ST, px, py, m) { return ST.path.some(function (p) { for (var i = 0; i < p.length - 1; i++) if (segDist(px, py, p[i], p[i + 1]) < m) return true; return false; }); }
+function vnRiverX(y) { return 128 + 10 * Math.sin(y / 40); }
+// 공통: 논, 길, 모래주머니 참호
+function vnPaddy(x, ST) {
+  ST.paddy.forEach(function (p) {
+    R(x, '#5a5038', p[0] - 2, p[1] - 2, p[2] + 4, p[3] + 4);
+    x.fillStyle = grad(x, p[0], p[1], p[0] + p[2], p[1] + p[3], [[0, '#3c6c6c'], [1, '#2e5a5e']]); x.fillRect(p[0], p[1], p[2], p[3]);
+    for (var yy = p[1] + 2; yy < p[1] + p[3]; yy += 4) for (var xx = p[0] + 2 + (yy % 8 ? 0 : 2); xx < p[0] + p[2] - 1; xx += 4) R(x, '#6a9a50', xx, yy, 1, 1.5);
+    R(x, 'rgba(255,255,255,.12)', p[0] + 4, p[1] + 3, p[2] * 0.4, 0.5);
+    R(x, '#6a5e42', p[0] + p[2] / 2, p[1], 1.5, p[3]);
+  });
+}
+function vnPaths(x, ST, cols) {
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  cols.forEach(function (s) {
+    x.lineWidth = s[0]; x.strokeStyle = s[1];
+    ST.path.forEach(function (p) { x.beginPath(); p.forEach(function (pt, i) { if (i) x.lineTo(pt[0], pt[1]); else x.moveTo(pt[0], pt[1]); }); x.stroke(); });
+  });
+}
+function vnFox(x, ST) {
+  ST.fox.forEach(function (f) {
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(f[0] + 1, f[1] + 2, f[2] + 2, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#3a3222'; x.beginPath(); x.arc(f[0], f[1], f[2] - 1, 0, Math.PI * 2); x.fill();
+    for (var a = 0; a < 12; a++) {
+      var an = a / 12 * Math.PI * 2, bx = f[0] + Math.cos(an) * f[2], by = f[1] + Math.sin(an) * f[2];
+      x.fillStyle = a % 2 ? '#b8a070' : '#a48e60'; x.beginPath(); x.ellipse(bx, by, 3.2, 2.2, an + Math.PI / 2, 0, Math.PI * 2); x.fill();
+      R(x, '#d2bc88', bx - 1, by - 1.2, 1.5, 0.5);
+    }
+  });
+}
 class Jungle extends Phaser.Scene {
   constructor() { super('jungle'); }
-  create() {
-    var self = this;
+  create(data) {
+    var self = this; data = data || {};
     hdCam(this);
-    this.limit = 120; this.t = 0; this.over = false; this.wait = false; this.k = 0; this.got = [0, 0, 0];
-    this.caught = 0; this.hit = 0; this.alert = 0; this.stun = 0; this.safe = 0; this.focus = 0; this.cur = -1;
-    this.cp = { x: VN_START.x, y: VN_START.y }; this.shells = []; this.nextShell = 10; this.target = null;
-    var rr = rnd(1966);
-    // 땅·논·길·마을·건물·착륙장(한 번만 그린다)
-    addBig(this, 'vnBg', VW, VH, function (x) {
-      x.fillStyle = grad(x, 0, 0, 0, VH, [[0, '#2a4a34'], [1, '#304e36']]); x.fillRect(0, 0, VW, VH);
-      for (var i = 0; i < 2600; i++) R(x, ['#284530', '#33553a', '#2c4c34', '#3a5c3e'][(rr() * 4) | 0], rr() * VW, rr() * VH, 1 + rr() * 2, 0.5 + rr());
-      VN_PADDY.forEach(function (p) {
-        R(x, '#5a5038', p[0] - 2, p[1] - 2, p[2] + 4, p[3] + 4);
-        x.fillStyle = grad(x, p[0], p[1], p[0] + p[2], p[1] + p[3], [[0, '#3c6c6c'], [1, '#2e5a5e']]); x.fillRect(p[0], p[1], p[2], p[3]);
-        for (var yy = p[1] + 2; yy < p[1] + p[3]; yy += 4) for (var xx = p[0] + 2 + (yy % 8 ? 0 : 2); xx < p[0] + p[2] - 1; xx += 4) R(x, '#6a9a50', xx, yy, 1, 1.5);
-        R(x, 'rgba(255,255,255,.12)', p[0] + 4, p[1] + 3, p[2] * 0.4, 0.5);
-        R(x, '#6a5e42', p[0] + p[2] / 2, p[1], 1.5, p[3]);
-      });
-      x.lineCap = 'round'; x.lineJoin = 'round';
-      [[8, '#463c2a'], [5, '#6e5e42'], [1, '#7e6c4c']].forEach(function (s) {
-        x.lineWidth = s[0]; x.strokeStyle = s[1];
-        VN_PATH.forEach(function (p) { x.beginPath(); p.forEach(function (pt, i) { if (i) x.lineTo(pt[0], pt[1]); else x.moveTo(pt[0], pt[1]); }); x.stroke(); });
-      });
-      // 정글 숲(길·목표·논을 피해서)
-      for (var n = 0; n < 420; n++) {
-        var tx = rr() * VW, ty = rr() * VH, tr2 = 4 + rr() * 7;
-        if (nearPath(tx, ty, 14 + tr2)) continue;
-        if (VN_SHOTS.some(function (s) { return Math.hypot(tx - s.x, ty - s.y) < s.r + 22; })) continue;
-        if (VN_PADDY.some(function (p) { return tx > p[0] - 8 && tx < p[0] + p[2] + 8 && ty > p[1] - 8 && ty < p[1] + p[3] + 8; })) continue;
-        if (Math.hypot(tx - VN_START.x, ty - VN_START.y) < 26) continue;
-        x.fillStyle = 'rgba(10,24,16,.45)'; x.beginPath(); x.arc(tx + 2, ty + 3, tr2, 0, Math.PI * 2); x.fill();
-        x.fillStyle = ['#1c3a26', '#22442c', '#1a3424'][n % 3]; x.beginPath(); x.arc(tx, ty, tr2, 0, Math.PI * 2); x.fill();
-        x.fillStyle = '#2e5a38'; x.beginPath(); x.arc(tx - tr2 * 0.3, ty - tr2 * 0.3, tr2 * 0.55, 0, Math.PI * 2); x.fill();
-        R(x, '#4a7a4a', tx - tr2 * 0.45, ty - tr2 * 0.5, 1.5, 1);
-      }
-      // 마을(초가 지붕을 위에서 본 모습)
-      var V = VN_SHOTS[0]; x.fillStyle = '#6a5a40'; x.beginPath(); x.ellipse(V.x, V.y + 2, 30, 20, 0, 0, Math.PI * 2); x.fill();
-      [[-16, -8, 18, 12], [6, -12, 16, 11], [-4, 6, 20, 12]].forEach(function (h) {
-        var hx = V.x + h[0], hy = V.y + h[1];
-        R(x, 'rgba(0,0,0,.3)', hx + 2, hy + 2, h[2], h[3]); R(x, '#a8844a', hx, hy, h[2], h[3]);
-        for (var sx = hx + 1; sx < hx + h[2]; sx += 2) R(x, '#8a6a34', sx, hy, 0.5, h[3]);
-        R(x, '#6a4e24', hx, hy + h[3] / 2 - 0.5, h[2], 1); R(x, '#c8a868', hx, hy, h[2], 0.5);
-      });
-      [[V.x - 22, V.y + 14], [V.x + 18, V.y + 8], [V.x + 4, V.y - 18]].forEach(function (p) { x.fillStyle = '#e0d098'; x.beginPath(); x.arc(p[0], p[1], 2.6, 0, Math.PI * 2); x.fill(); R(x, '#b8a060', p[0] - 0.5, p[1] - 0.5, 1, 1); });
-      // 여러 나라 국기가 걸린 건물(국기는 일반적인 색 띠로만)
-      var B = VN_SHOTS[1];
-      R(x, 'rgba(0,0,0,.35)', B.x - 26, B.y - 14, 54, 22); R(x, '#d8d4c8', B.x - 28, B.y - 16, 54, 22); R(x, '#b8b2a4', B.x - 28, B.y + 3, 54, 3);
-      for (var wx = B.x - 25; wx < B.x + 24; wx += 5) R(x, '#7a8088', wx, B.y - 13, 3, 2);
-      R(x, '#8a8a80', B.x - 30, B.y + 8, 58, 6);
-      ['#c8302a', '#2a4aa8', '#f0ece0', '#e0b830', '#3a7a3a', '#c8302a', '#2a4aa8'].forEach(function (c, i) {
-        var fx = B.x - 26 + i * 8; R(x, '#c8c8c8', fx, B.y + 6, 0.5, 8); R(x, c, fx + 0.5, B.y + 6, 5, 3); R(x, i % 2 ? '#f0ece0' : '#1a1a1a', fx + 0.5, B.y + 7.2, 5, 0.6);
-      });
-      // 헬리콥터 착륙장(풀을 베어 낸 빈터)
-      var L = VN_SHOTS[2]; x.fillStyle = '#7a7450'; x.beginPath(); x.ellipse(L.x, L.y, 30, 22, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#8a845c'; x.beginPath(); x.ellipse(L.x, L.y, 22, 15, 0, 0, Math.PI * 2); x.fill();
-      for (var g2 = 0; g2 < 60; g2++) { var ga = rr() * Math.PI * 2, gd = rr() * 26; R(x, '#9a9468', L.x + Math.cos(ga) * gd, L.y + Math.sin(ga) * gd * 0.7, 1.5, 0.5); }
-      // 경계 초소(망루)
-      VN_TOWER.forEach(function (T) { R(x, 'rgba(0,0,0,.35)', T.x - 4, T.y - 2, 10, 9); R(x, '#4a3a28', T.x - 5, T.y - 5, 10, 10); R(x, '#6a5638', T.x - 4, T.y - 4, 8, 8); R(x, '#3a2c1c', T.x - 5, T.y - 0.5, 10, 1); R(x, '#3a2c1c', T.x - 0.5, T.y - 5, 1, 10); });
-      // 출발점
-      R(x, '#5a5440', VN_START.x - 12, VN_START.y - 4, 24, 14); R(x, '#4a5a3a', VN_START.x - 8, VN_START.y - 2, 14, 9); R(x, '#2a2a22', VN_START.x - 8, VN_START.y + 6, 4, 2); R(x, '#2a2a22', VN_START.x + 3, VN_START.y + 6, 4, 2);
-    });
-    pic(this, 0, 0, 'vnBg').setOrigin(0).setDepth(0);
+    var si = this.si = data.si || 0, ST = this.ST = VN_ST[si];
+    this.t = 0; this.over = false; this.wait = false; this.k = data.k || 0; this.kk = 0; this.got = ST.shots.map(function () { return 0; });
+    this.caught = data.caught || 0; this.hit = data.hit || 0; this.shotHit = data.shotHit || 0;
+    this.alert = 0; this.stun = 0; this.safe = 0; this.focus = 0; this.cur = -1;
+    this.cp = { x: ST.start.x, y: ST.start.y }; this.shells = []; this.nextShell = 7; this.target = null; this.amb = 2;
+    this.lanes = ST.lane.map(function (l, i) { return { a: l.a, b: l.b, w: l.w, idle: l.idle, st: 'idle', t: 2.5 + i * 1.3 + Math.random() * 1.5, tr: [], acc: 0, rat: 0 }; });
+    var rr = rnd(1966 + si * 7);
+    addBig(this, 'vnBg' + si, VW, VH, si === 0 ? function (x) { self.drawNight(x, ST, rr); } : function (x) { self.drawBattle(x, ST, rr); });
+    pic(this, 0, 0, 'vnBg' + si).setOrigin(0).setDepth(0);
     // 숨을 수 있는 수풀(기자보다 위층에 그려서 숨으면 가려진다)
-    addBig(this, 'vnBush', VW, VH, function (x) {
-      VN_BUSH.forEach(function (b, i) {
-        var r2 = rnd(77 + i);
-        x.fillStyle = 'rgba(8,20,12,.4)'; x.beginPath(); x.ellipse(b[0] + 2, b[1] + 3, b[2], b[2] * 0.8, 0, 0, Math.PI * 2); x.fill();
-        for (var l = 0; l < 14; l++) {
-          var a = r2() * Math.PI * 2, d = r2() * b[2] * 0.75, lr = 3 + r2() * 3;
-          x.fillStyle = ['#2e6a36', '#3a7a3e', '#28602e'][l % 3]; x.beginPath(); x.arc(b[0] + Math.cos(a) * d, b[1] + Math.sin(a) * d * 0.8, lr, 0, Math.PI * 2); x.fill();
-        }
-        for (var h = 0; h < 8; h++) R(x, '#5a9a52', b[0] - b[2] * 0.6 + r2() * b[2] * 1.2, b[1] - b[2] * 0.6 + r2() * b[2], 1.5, 1);
+    if (ST.bush.length) {
+      addBig(this, 'vnBush' + si, VW, VH, function (x) {
+        ST.bush.forEach(function (b, i) {
+          var r2 = rnd(77 + i);
+          x.fillStyle = 'rgba(8,20,12,.4)'; x.beginPath(); x.ellipse(b[0] + 2, b[1] + 3, b[2], b[2] * 0.8, 0, 0, Math.PI * 2); x.fill();
+          for (var l = 0; l < 14; l++) {
+            var a = r2() * Math.PI * 2, d = r2() * b[2] * 0.75, lr = 3 + r2() * 3;
+            x.fillStyle = ['#2e6a36', '#3a7a3e', '#28602e'][l % 3]; x.beginPath(); x.arc(b[0] + Math.cos(a) * d, b[1] + Math.sin(a) * d * 0.8, lr, 0, Math.PI * 2); x.fill();
+          }
+          for (var h = 0; h < 8; h++) R(x, '#5a9a52', b[0] - b[2] * 0.6 + r2() * b[2] * 1.2, b[1] - b[2] * 0.6 + r2() * b[2], 1.5, 1);
+        });
       });
-    });
-    pic(this, 0, 0, 'vnBush').setOrigin(0).setDepth(20);
+      pic(this, 0, 0, 'vnBush' + si).setOrigin(0).setDepth(20);
+    }
     // 종군 기자(철모, 사진기)
     if (!this.textures.exists('vnMe')) this.textures.addCanvas('vnMe', personCv({ coat: '#7a7458', pants: '#4a4636', hat: 'helmet', hatc: '#5a5a3e', arm: 'hold', shirt: '#f4eedd', skin: '#e6b088' }));
-    this.shadow = this.add.ellipse(VN_START.x, VN_START.y + 1, 9, 3, 0x000000, 0.35).setDepth(9);
-    this.ring = this.add.ellipse(VN_START.x, VN_START.y + 1, 15, 6).setStrokeStyle(1.5, 0xffd34a, 0.9).setDepth(9);
+    var S0 = ST.start;
+    this.shadow = this.add.ellipse(S0.x, S0.y + 1, 9, 3, 0x000000, 0.35).setDepth(9);
+    this.ring = this.add.ellipse(S0.x, S0.y + 1, 15, 6).setStrokeStyle(1.5, 0xffd34a, 0.9).setDepth(9);
     this.tweens.add({ targets: this.ring, scaleX: 1.35, scaleY: 1.35, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
-    this.me = this.add.image(VN_START.x, VN_START.y, 'vnMe').setOrigin(0.5, 1).setScale(0.62).setDepth(10);
-    this.cam = this.add.rectangle(VN_START.x, VN_START.y - 5, 2.5, 2, 0x1a1a1a).setDepth(11);
+    this.me = this.add.image(S0.x, S0.y, 'vnMe').setOrigin(0.5, 1).setScale(0.62).setDepth(10);
+    this.cam = this.add.rectangle(S0.x, S0.y - 5, 2.5, 2, 0x1a1a1a).setDepth(11);
     this.bang = txt(this, 0, 0, '!', 12, '#ff5a4a').setOrigin(0.5, 1).setDepth(60).setAlpha(0);
-    // 헬리콥터(위에서 본 모습) — 착륙장 위를 맴돈다
-    addBig(this, 'vnHeli', 30, 12, function (x) {
-      R(x, '#141222', 1, 4.5, 14, 2.5); R(x, '#141222', 0, 2, 3, 8);
-      R(x, '#5a6640', 2, 5, 12, 1.5); R(x, '#5a6640', 1, 3, 2, 5);
-      x.fillStyle = '#141222'; x.beginPath(); x.ellipse(20, 6, 9, 5, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#6a7848'; x.beginPath(); x.ellipse(20, 6, 8, 4, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#6a7a8a'; x.beginPath(); x.ellipse(25, 6, 2.5, 2.6, 0, 0, Math.PI * 2); x.fill();
-      R(x, '#7a8a5a', 16, 4, 6, 1);
-    });
-    this.heliSh = this.add.ellipse(0, 0, 16, 6, 0x000000, 0.25).setDepth(5);
-    this.heli = pic(this, 0, 0, 'vnHeli').setDepth(30);
-    this.rotor = this.add.graphics().setDepth(31);
+    // 헬리콥터(위에서 본 모습) — 1구역 착륙장 위를 맴돈다
+    if (ST.heli) {
+      addBig(this, 'vnHeli', 30, 12, function (x) {
+        R(x, '#141222', 1, 4.5, 14, 2.5); R(x, '#141222', 0, 2, 3, 8);
+        R(x, '#5a6640', 2, 5, 12, 1.5); R(x, '#5a6640', 1, 3, 2, 5);
+        x.fillStyle = '#141222'; x.beginPath(); x.ellipse(20, 6, 9, 5, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#6a7848'; x.beginPath(); x.ellipse(20, 6, 8, 4, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#6a7a8a'; x.beginPath(); x.ellipse(25, 6, 2.5, 2.6, 0, 0, Math.PI * 2); x.fill();
+        R(x, '#7a8a5a', 16, 4, 6, 1);
+      });
+      this.heliSh = this.add.ellipse(0, 0, 16, 6, 0x000000, 0.25).setDepth(5);
+      this.heli = pic(this, 0, 0, 'vnHeli').setDepth(30);
+      this.rotor = this.add.graphics().setDepth(31);
+    }
+    // 2구역: 불타는 폐허와 연기
+    if (ST.smoke) {
+      ST.smoke.forEach(function (s, i) {
+        var f = glowAt(self, s[0], s[1], '255,140,40', 22, 0.55, 3);
+        self.tweens.add({ targets: f, alpha: 0.25, duration: 160 + i * 40, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [3] });
+      });
+      this.time.addEvent({ delay: LOW ? 700 : 260, loop: true, callback: function () {
+        if (self.over) return;
+        var s = ST.smoke[(Math.random() * ST.smoke.length) | 0], p = glowAt(self, s[0] + Math.random() * 6 - 3, s[1], '90,86,78', 14, 0.45, 27).setBlendMode(Phaser.BlendModes.NORMAL);
+        self.tweens.add({ targets: p, x: p.x + 18 + Math.random() * 14, y: p.y - 40 - Math.random() * 20, alpha: 0, scaleX: p.scaleX * 3, scaleY: p.scaleY * 3, duration: 2600, onComplete: function () { p.destroy(); } });
+      } });
+    }
     // 그때그때 그리는 것들
     this.lightG = this.add.graphics().setDepth(25);
     this.shellG = this.add.graphics().setDepth(8);
+    this.bulG = this.add.graphics().setDepth(26).setBlendMode(Phaser.BlendModes.ADD);
+    this.warnG = this.add.graphics().setDepth(24);
     this.g = this.add.graphics().setDepth(40);
-    this.marks = VN_SHOTS.map(function (s) { var m = txt(self, s.x, s.y - s.r - 2, '▼', 13, '#ffd34a').setOrigin(0.5, 1).setDepth(41); self.tweens.add({ targets: m, y: m.y - 3, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); return m; });
-    VN_TOWER.forEach(function (T) { T.lamp = glowAt(self, T.x, T.y, '255,236,170', 18, 0.9, 26); });
-    txt(this, VW / 2, 6, '1966 베트남 · 종군 기자 현장 취재', 11, '#f4eedd').setOrigin(0.5, 0).setDepth(50);
+    this.lanes.forEach(function (l) { l.flash = glowAt(self, l.a[0], l.a[1], '255,210,120', 26, 0, 27); });
+    this.marks = ST.shots.map(function (s) { var m = txt(self, s.x, s.y - s.r - 2, '▼', 13, '#ffd34a').setOrigin(0.5, 1).setDepth(41); self.tweens.add({ targets: m, y: m.y - 3, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); return m; });
+    ST.tower.forEach(function (T) { glowAt(self, T.x, T.y, '255,236,170', 18, 0.9, 26); });
+    txt(this, VW / 2, 6, ST.title, 11, '#f4eedd').setOrigin(0.5, 0).setDepth(50);
     this.hud = txt(this, 10, 22, '', 11, '#ffd34a').setDepth(50);
     this.bar = hudBar(this, 10, 38, 140);
     this.msg = txt(this, VW / 2, 120, '', 13, '#ff9a8a', { align: 'center' }).setOrigin(0.5).setDepth(60).setAlpha(0);
+    // 앞 구역에서 찍은 사진(오른쪽 위)
+    for (var q = 0; q < this.k; q++) if (this.textures.exists('vnShot' + q)) pic(this, this.thumbX(q), 28, 'vnShot' + q).setDepth(70).setScale(0.22 / HD).setAngle(q % 2 ? 3 : -3);
     this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D', false);
     this.input.on('pointerdown', function (p) { self.target = { x: p.worldX, y: p.worldY }; });
     this.input.on('pointermove', function (p) { if (p.isDown) self.target = { x: p.worldX, y: p.worldY }; });
-    showTip(TT('<b>← ↑ ↓ →</b>(또는 마우스 클릭)로 움직여요 · <b>노란 ▼</b>에서 멈춰 서면 찰칵 · <b>수풀</b>에 숨고 <b>붉은 원</b>은 피해요',
-      '왼쪽 아래 <b>이동판</b>(또는 화면 톡)으로 움직여요 · <b>노란 ▼</b>에서 멈춰 서면 찰칵 · <b>수풀</b>에 숨고 <b>붉은 원</b>은 피해요'));
-    if (!LOW) addVig(this, 0.42, false, 78);
+    if (si === 0) showTip(TT('<b>← ↑ ↓ →</b>(또는 마우스 클릭)로 움직여요 · <b>노란 ▼</b>에서 멈춰 서면 찰칵 · 경계등은 <b>수풀</b>에 숨고, 붉은 줄이 깜빡이면 <b>모래주머니 참호</b>로!',
+      '왼쪽 아래 <b>이동판</b>(또는 화면 톡)으로 움직여요 · <b>노란 ▼</b>에서 멈춰 서면 찰칵 · 경계등은 <b>수풀</b>에 숨고, 붉은 줄이 깜빡이면 <b>모래주머니 참호</b>로!'));
+    else showTip('<b>2구역</b> · 붉은 줄이 깜빡이면 곧 <b>총알이 빗발쳐요</b>. 줄 밖으로 피하거나 <b>모래주머니 참호</b> 안에 들어가요 · 개울과 논에서는 느려져요');
+    if (!LOW) addVig(this, si === 0 ? 0.42 : 0.3, false, 78);
+    if (si === 1) this.add.rectangle(VW / 2, VH / 2, VW, VH, 0x3a2410, 0.14).setDepth(77);
   }
-  say(s, col) { this.msg.setText(s).setColor(col || '#ff9a8a').setAlpha(1); this.tweens.killTweensOf(this.msg); this.tweens.add({ targets: this.msg, alpha: 0, delay: 1500, duration: 400 }); }
-  hidden() { var m = this.me; return VN_BUSH.some(function (b) { return Math.hypot(m.x - b[0], m.y - 3 - b[1]) < b[2] - 1; }); }
-  inPaddy() { var m = this.me; return VN_PADDY.some(function (p) { return m.x > p[0] && m.x < p[0] + p[2] && m.y > p[1] && m.y < p[1] + p[3]; }); }
-  caughtNow() {
-    this.caught++; this.alert = 0; this.safe = 1.5; this.target = null;
-    SFX.bad(); this.cameras.main.flash(160, 255, 236, 170);
+  thumbX(q) { return VW - 18 - q * 27; }
+  drawNight(x, ST, rr) {
+    x.fillStyle = grad(x, 0, 0, 0, VH, [[0, '#2a4a34'], [1, '#304e36']]); x.fillRect(0, 0, VW, VH);
+    for (var i = 0; i < 2600; i++) R(x, ['#284530', '#33553a', '#2c4c34', '#3a5c3e'][(rr() * 4) | 0], rr() * VW, rr() * VH, 1 + rr() * 2, 0.5 + rr());
+    vnPaddy(x, ST);
+    vnPaths(x, ST, [[8, '#463c2a'], [5, '#6e5e42'], [1, '#7e6c4c']]);
+    for (var n = 0; n < 420; n++) {
+      var tx = rr() * VW, ty = rr() * VH, tr2 = 4 + rr() * 7;
+      if (nearPath(ST, tx, ty, 14 + tr2)) continue;
+      if (ST.shots.some(function (s) { return Math.hypot(tx - s.x, ty - s.y) < s.r + 22; })) continue;
+      if (ST.paddy.some(function (p) { return tx > p[0] - 8 && tx < p[0] + p[2] + 8 && ty > p[1] - 8 && ty < p[1] + p[3] + 8; })) continue;
+      if (ST.fox.some(function (f) { return Math.hypot(tx - f[0], ty - f[1]) < f[2] + 8; })) continue;
+      if (Math.hypot(tx - ST.start.x, ty - ST.start.y) < 26) continue;
+      x.fillStyle = 'rgba(10,24,16,.45)'; x.beginPath(); x.arc(tx + 2, ty + 3, tr2, 0, Math.PI * 2); x.fill();
+      x.fillStyle = ['#1c3a26', '#22442c', '#1a3424'][n % 3]; x.beginPath(); x.arc(tx, ty, tr2, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#2e5a38'; x.beginPath(); x.arc(tx - tr2 * 0.3, ty - tr2 * 0.3, tr2 * 0.55, 0, Math.PI * 2); x.fill();
+      R(x, '#4a7a4a', tx - tr2 * 0.45, ty - tr2 * 0.5, 1.5, 1);
+    }
+    // 마을(초가 지붕을 위에서 본 모습)
+    var V = ST.shots[0]; x.fillStyle = '#6a5a40'; x.beginPath(); x.ellipse(V.x, V.y + 2, 30, 20, 0, 0, Math.PI * 2); x.fill();
+    [[-16, -8, 18, 12], [6, -12, 16, 11], [-4, 6, 20, 12]].forEach(function (h) {
+      var hx = V.x + h[0], hy = V.y + h[1];
+      R(x, 'rgba(0,0,0,.3)', hx + 2, hy + 2, h[2], h[3]); R(x, '#a8844a', hx, hy, h[2], h[3]);
+      for (var sx = hx + 1; sx < hx + h[2]; sx += 2) R(x, '#8a6a34', sx, hy, 0.5, h[3]);
+      R(x, '#6a4e24', hx, hy + h[3] / 2 - 0.5, h[2], 1); R(x, '#c8a868', hx, hy, h[2], 0.5);
+    });
+    [[V.x - 22, V.y + 14], [V.x + 18, V.y + 8], [V.x + 4, V.y - 18]].forEach(function (p) { x.fillStyle = '#e0d098'; x.beginPath(); x.arc(p[0], p[1], 2.6, 0, Math.PI * 2); x.fill(); R(x, '#b8a060', p[0] - 0.5, p[1] - 0.5, 1, 1); });
+    // 여러 나라 국기가 걸린 건물(국기는 일반적인 색 띠로만)
+    var B = ST.shots[1];
+    R(x, 'rgba(0,0,0,.35)', B.x - 26, B.y - 14, 54, 22); R(x, '#d8d4c8', B.x - 28, B.y - 16, 54, 22); R(x, '#b8b2a4', B.x - 28, B.y + 3, 54, 3);
+    for (var wx = B.x - 25; wx < B.x + 24; wx += 5) R(x, '#7a8088', wx, B.y - 13, 3, 2);
+    R(x, '#8a8a80', B.x - 30, B.y + 8, 58, 6);
+    ['#c8302a', '#2a4aa8', '#f0ece0', '#e0b830', '#3a7a3a', '#c8302a', '#2a4aa8'].forEach(function (c, i) {
+      var fx = B.x - 26 + i * 8; R(x, '#c8c8c8', fx, B.y + 6, 0.5, 8); R(x, c, fx + 0.5, B.y + 6, 5, 3); R(x, i % 2 ? '#f0ece0' : '#1a1a1a', fx + 0.5, B.y + 7.2, 5, 0.6);
+    });
+    // 헬리콥터 착륙장(풀을 베어 낸 빈터)
+    var L = ST.shots[2]; x.fillStyle = '#7a7450'; x.beginPath(); x.ellipse(L.x, L.y, 30, 22, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#8a845c'; x.beginPath(); x.ellipse(L.x, L.y, 22, 15, 0, 0, Math.PI * 2); x.fill();
+    for (var g2 = 0; g2 < 60; g2++) { var ga = rr() * Math.PI * 2, gd = rr() * 26; R(x, '#9a9468', L.x + Math.cos(ga) * gd, L.y + Math.sin(ga) * gd * 0.7, 1.5, 0.5); }
+    vnFox(x, ST);
+    // 경계 초소(망루)
+    ST.tower.forEach(function (T) { R(x, 'rgba(0,0,0,.35)', T.x - 4, T.y - 2, 10, 9); R(x, '#4a3a28', T.x - 5, T.y - 5, 10, 10); R(x, '#6a5638', T.x - 4, T.y - 4, 8, 8); R(x, '#3a2c1c', T.x - 5, T.y - 0.5, 10, 1); R(x, '#3a2c1c', T.x - 0.5, T.y - 5, 1, 10); });
+    var S0 = ST.start; R(x, '#5a5440', S0.x - 12, S0.y - 4, 24, 14); R(x, '#4a5a3a', S0.x - 8, S0.y - 2, 14, 9); R(x, '#2a2a22', S0.x - 8, S0.y + 6, 4, 2); R(x, '#2a2a22', S0.x + 3, S0.y + 6, 4, 2);
+  }
+  drawBattle(x, ST, rr) {
+    // 해 질 녘 흙빛 들판, 개울, 무너진 시가지, 포탄 구덩이
+    x.fillStyle = grad(x, 0, 0, VW, VH, [[0, '#5e5a3a'], [1, '#4a4630']]); x.fillRect(0, 0, VW, VH);
+    for (var i = 0; i < 2800; i++) R(x, ['#56522f', '#666040', '#4e4a2e', '#6e6644', '#5a4e34'][(rr() * 5) | 0], rr() * VW, rr() * VH, 1 + rr() * 2, 0.5 + rr());
+    // 개울(굽이치는 물줄기)
+    for (var y = 40; y < VH; y += 1) {
+      var cx = vnRiverX(y);
+      R(x, '#4a4228', cx - 16, y, 32, 1.2); R(x, '#3e5a56', cx - 13, y, 26, 1.2); R(x, '#4a6a64', cx - 9, y, 18, 1.2);
+      if (y % 7 === 0) R(x, 'rgba(220,235,230,.25)', cx - 6 + (y % 3) * 3, y, 5, 0.5);
+    }
+    vnPaddy(x, ST);
+    // 시가지 길(가로·세로)
+    R(x, '#4a4840', 288, 98, VW - 288, 22); R(x, '#4a4840', 290, 98, 20, VH - 98);
+    for (var d = 292; d < VW; d += 12) R(x, '#8a8670', d, 108.5, 6, 1);
+    vnPaths(x, ST, [[8, '#3e3624'], [5, '#7a6a48'], [1, '#8a7a56']]);
+    // 무너진 건물(위에서 본 모습): 벽 테두리, 부서진 지붕, 벽돌 더미
+    ST.ruins.forEach(function (b, n) {
+      var r2 = rnd(500 + n);
+      R(x, 'rgba(0,0,0,.35)', b[0] + 3, b[1] + 3, b[2], b[3]);
+      R(x, '#8a8070', b[0], b[1], b[2], b[3]); R(x, '#6e6658', b[0] + 3, b[1] + 3, b[2] - 6, b[3] - 6);
+      for (var k = 0; k < 4; k++) R(x, '#a8382e', b[0] + 3 + r2() * (b[2] - 16), b[1] + 3 + r2() * (b[3] - 12), 8 + r2() * 8, 6 + r2() * 5);
+      for (var j = 0; j < 30; j++) R(x, ['#9a9080', '#5a5248', '#b8ae9a'][j % 3], b[0] + r2() * b[2], b[1] + r2() * b[3], 1 + r2() * 2, 1 + r2() * 1.5);
+      R(x, '#4e483e', b[0] + b[2] * (0.3 + r2() * 0.4), b[1], 6, 3);   // 무너진 벽 틈
+      R(x, '#c8bea8', b[0], b[1], b[2], 0.5); R(x, '#c8bea8', b[0], b[1], 0.5, b[3]);
+    });
+    // 포탄 구덩이
+    for (var c = 0; c < 26; c++) {
+      var px = rr() * VW, py = 50 + rr() * (VH - 50), pr = 3 + rr() * 6;
+      if (nearPath(ST, px, py, 10 + pr) || ST.shots.some(function (s) { return Math.hypot(px - s.x, py - s.y) < s.r + 10; })) continue;
+      x.fillStyle = '#7a7254'; x.beginPath(); x.ellipse(px, py, pr + 1.5, pr * 0.8 + 1.5, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#2e2a1c'; x.beginPath(); x.ellipse(px, py, pr, pr * 0.75, 0, 0, Math.PI * 2); x.fill();
+    }
+    // 쓰러진 나무와 남은 덤불(가장자리)
+    for (var n = 0; n < 160; n++) {
+      var tx = rr() * 280, ty = 44 + rr() * (VH - 44), tr2 = 3 + rr() * 5;
+      if (nearPath(ST, tx, ty, 12 + tr2) || Math.abs(tx - vnRiverX(ty)) < 20 + tr2) continue;
+      if (ST.shots.some(function (s) { return Math.hypot(tx - s.x, ty - s.y) < s.r + 16; })) continue;
+      if (ST.fox.some(function (f) { return Math.hypot(tx - f[0], ty - f[1]) < f[2] + 8; })) continue;
+      if (ST.paddy.some(function (p) { return tx > p[0] - 6 && tx < p[0] + p[2] + 6 && ty > p[1] - 6 && ty < p[1] + p[3] + 6; })) continue;
+      if (ST.ruins.some(function (b) { return tx > b[0] - 6 && tx < b[0] + b[2] + 6 && ty > b[1] - 6 && ty < b[1] + b[3] + 6; })) continue;
+      if (Math.hypot(tx - ST.start.x, ty - ST.start.y) < 24) continue;
+      x.fillStyle = 'rgba(20,18,10,.4)'; x.beginPath(); x.arc(tx + 2, ty + 2, tr2, 0, Math.PI * 2); x.fill();
+      x.fillStyle = ['#3e4a2a', '#4a5430', '#353e22'][n % 3]; x.beginPath(); x.arc(tx, ty, tr2, 0, Math.PI * 2); x.fill();
+      R(x, '#6a7440', tx - tr2 * 0.4, ty - tr2 * 0.5, 1.5, 1);
+    }
+    // 헬기장(H 표시)과 내려앉은 헬리콥터, 기다리는 사람들(점)
+    var A = ST.shots[2];
+    x.fillStyle = '#6a6858'; x.beginPath(); x.arc(A.x, A.y, 17, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#d8d0b0'; x.lineWidth = 1; x.beginPath(); x.arc(A.x, A.y, 15, 0, Math.PI * 2); x.stroke();
+    R(x, '#d8d0b0', A.x - 8, A.y - 7, 2, 14); R(x, '#d8d0b0', A.x + 6, A.y - 7, 2, 14); R(x, '#d8d0b0', A.x - 6, A.y - 1, 12, 2);
+    R(x, 'rgba(0,0,0,.35)', A.x - 12, A.y - 1, 26, 8); R(x, '#141222', A.x - 15, A.y - 1, 12, 2.5); R(x, '#5a6640', A.x - 14, A.y - 0.5, 10, 1.5);
+    x.fillStyle = '#141222'; x.beginPath(); x.ellipse(A.x + 4, A.y, 9, 5, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#6a7848'; x.beginPath(); x.ellipse(A.x + 4, A.y, 8, 4, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#6a7a8a'; x.beginPath(); x.ellipse(A.x + 9, A.y, 2.5, 2.6, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(220,220,200,.6)'; x.beginPath(); x.moveTo(A.x - 11, A.y - 9); x.lineTo(A.x + 19, A.y + 9); x.moveTo(A.x - 11, A.y + 9); x.lineTo(A.x + 19, A.y - 9); x.stroke();
+    [[-20, 12], [-17, 14], [-14, 12], [-22, 15], [-11, 15], [-19, 18]].forEach(function (d, i) { x.fillStyle = ['#e0d098', '#c8b888', '#f0e0b0'][i % 3]; x.beginPath(); x.arc(A.x + d[0], A.y + d[1], 1.6, 0, Math.PI * 2); x.fill(); });
+    // 총격 현장 옆 작은 집과 흩어진 상자
+    var C2 = ST.shots[1]; [[C2.x + 6, C2.y + 6], [C2.x - 4, C2.y + 10], [C2.x + 12, C2.y - 2]].forEach(function (p) { R(x, '#7a5a30', p[0], p[1], 5, 4); R(x, '#9a7840', p[0], p[1], 5, 1); });
+    vnFox(x, ST);
+    // 가시철조망
+    x.strokeStyle = '#2a2620'; x.lineWidth = 0.6;
+    [[40, 74, 100], [160, 72, 200], [330, 268, 470]].forEach(function (w) { x.beginPath(); for (var wx = w[0]; wx <= w[2]; wx += 3) x.lineTo(wx, w[1] + (wx / 3 % 2 ? 1.5 : -1.5)); x.stroke(); });
+    var S0 = ST.start; R(x, '#5a5440', S0.x - 12, S0.y - 4, 24, 14); R(x, '#4a5a3a', S0.x - 8, S0.y - 2, 14, 9); R(x, '#2a2a22', S0.x - 8, S0.y + 6, 4, 2); R(x, '#2a2a22', S0.x + 3, S0.y + 6, 4, 2);
+  }
+  say(s, col) { this.msg.setText(s).setColor(col || '#ff9a8a').setAlpha(1); this.tweens.killTweensOf(this.msg); this.tweens.add({ targets: this.msg, alpha: 0, delay: 1600, duration: 400 }); }
+  hidden() { var m = this.me; return this.ST.bush.some(function (b) { return Math.hypot(m.x - b[0], m.y - 3 - b[1]) < b[2] - 1; }); }
+  inFox() { var m = this.me; return this.ST.fox.some(function (f) { return Math.hypot(m.x - f[0], m.y - 3 - f[1]) < f[2]; }); }
+  slow() {
+    var m = this.me, ST = this.ST;
+    if (ST.river && Math.abs(m.x - vnRiverX(m.y)) < 13) return true;
+    return ST.paddy.some(function (p) { return m.x > p[0] && m.x < p[0] + p[2] && m.y > p[1] && m.y < p[1] + p[3]; });
+  }
+  backOff(msg, flash) {
+    this.alert = 0; this.safe = 1.6; this.target = null; this.stun = 0; this.me.setAngle(0);
+    SFX.bad(); this.cameras.main.flash(160, flash[0], flash[1], flash[2]);
     this.me.setPosition(this.cp.x, this.cp.y);
-    this.say('경계등에 들켰어요! 안전한 곳으로 물러나요\n수풀에 숨어서 불빛이 지나가길 기다려요');
+    this.say(msg);
   }
   dropShell() {
     var m = this.me, a = Math.random() * Math.PI * 2, d = Math.random() * 26;
     var sx = Phaser.Math.Clamp(m.x + Math.cos(a) * d, 20, VW - 20), sy = Phaser.Math.Clamp(m.y - 4 + Math.sin(a) * d, 50, VH - 14);
-    this.shells.push({ x: sx, y: sy, r: 20, t: 0, fuse: 1.7 });
+    this.shells.push({ x: sx, y: sy, r: 22, t: 0, fuse: 1.6 });
     tone(880, 0.08, 'square', 0.03); tone(880, 0.08, 'square', 0.03, 0.18);
   }
   boom(s) {
@@ -1414,8 +1557,60 @@ class Jungle extends Phaser.Scene {
       this.say('엎드려서 몸을 지켰어요!\n붉은 원이 보이면 얼른 밖으로 피해요', '#ffd34a');
     }
   }
+  // 멀리서 들리는 총성·포성(분위기)
+  ambient() {
+    var e = [[Math.random() * VW, 46], [VW - 4, 50 + Math.random() * 210], [4, 50 + Math.random() * 210], [Math.random() * VW, VH - 4]][(Math.random() * 4) | 0];
+    var f = glowAt(this, e[0], e[1], '255,190,110', 30 + Math.random() * 30, 0.5, 27), self = this;
+    this.tweens.add({ targets: f, alpha: 0, duration: 500, onComplete: function () { f.destroy(); } });
+    if (Math.random() < 0.5) { noise(0.6, 120, 0.5, 0.18, 0, 'lowpass'); tone(48, 0.4, 'triangle', 0.05); }
+    else for (var i = 0; i < 6; i++) noise(0.02, 1400 + Math.random() * 600, 1.3, 0.05, i * 0.07);
+  }
+  // 총알 줄기: 쉬기 → 붉은 줄 깜빡(1초) → 1.3초 동안 예광탄이 화면 가장자리에서 빗발친다(쏘는 사람은 그리지 않는다)
+  lanesUpdate(dt) {
+    var self = this, m = this.me, wg = this.warnG, bg = this.bulG; wg.clear(); bg.clear();
+    var inF = this.inFox();
+    this.lanes.forEach(function (l) {
+      var dx = l.b[0] - l.a[0], dy = l.b[1] - l.a[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      l.t -= dt;
+      if (l.st === 'idle' && l.t <= 0) { l.st = 'warn'; l.t = 1.0; l.rev = false;   // 총알은 늘 화면 가장자리(a)에서 날아온다
+        tone(220, 0.06, 'square', 0.025); tone(220, 0.06, 'square', 0.025, 0.25); tone(220, 0.06, 'square', 0.025, 0.5); }
+      else if (l.st === 'warn' && l.t <= 0) { l.st = 'fire'; l.t = 1.3; l.tr = []; l.acc = 0; l.rat = 0; }
+      else if (l.st === 'fire' && l.t <= 0 && !l.tr.length) { l.st = 'idle'; l.t = l.idle[0] + Math.random() * (l.idle[1] - l.idle[0]); l.flash.setAlpha(0); }
+      var ox = l.rev ? l.b[0] : l.a[0], oy = l.rev ? l.b[1] : l.a[1], sx = l.rev ? -ux : ux, sy = l.rev ? -uy : uy;
+      if (l.st === 'warn') {
+        var on = Math.floor(l.t * 8) % 2 === 0;
+        wg.fillStyle(0xff3a2a, on ? 0.22 : 0.09); wg.fillPoints([{ x: l.a[0] + nx * l.w, y: l.a[1] + ny * l.w }, { x: l.b[0] + nx * l.w, y: l.b[1] + ny * l.w }, { x: l.b[0] - nx * l.w, y: l.b[1] - ny * l.w }, { x: l.a[0] - nx * l.w, y: l.a[1] - ny * l.w }], true);
+        wg.lineStyle(1, 0xff4a3a, on ? 0.9 : 0.35);
+        for (var s = 0; s < len; s += 10) [1, -1].forEach(function (k) { wg.lineBetween(l.a[0] + ux * s + nx * l.w * k, l.a[1] + uy * s + ny * l.w * k, l.a[0] + ux * Math.min(len, s + 6) + nx * l.w * k, l.a[1] + uy * Math.min(len, s + 6) + ny * l.w * k); });
+        // 날아올 쪽을 가리키는 화살표
+        wg.fillStyle(0xff4a3a, on ? 1 : 0.4); var ax = ox + sx * 8, ay = oy + sy * 8;
+        wg.fillTriangle(ax + sx * 6, ay + sy * 6, ax - nx * 4, ay - ny * 4, ax + nx * 4, ay + ny * 4);
+      }
+      if (l.st === 'fire') {
+        if (l.t > 0) {
+          l.acc += dt; while (l.acc > 0.03) { l.acc -= 0.03; l.tr.push({ s: -10, off: (Math.random() * 2 - 1) * (l.w - 1.5), sp: 520 + Math.random() * 220 }); }
+          l.rat -= dt; if (l.rat <= 0) { l.rat = 0.075; noise(0.025, 1500 + Math.random() * 900, 1.2, 0.16); tone(110 + Math.random() * 30, 0.03, 'square', 0.025); }
+          l.flash.setPosition(ox, oy).setAlpha(Math.random() < 0.5 ? 0.9 : 0.4);
+          bg.fillStyle(0xffa040, 0.06); bg.fillPoints([{ x: l.a[0] + nx * l.w, y: l.a[1] + ny * l.w }, { x: l.b[0] + nx * l.w, y: l.b[1] + ny * l.w }, { x: l.b[0] - nx * l.w, y: l.b[1] - ny * l.w }, { x: l.a[0] - nx * l.w, y: l.a[1] - ny * l.w }], true);
+          // 맞을 뻔했는지: 줄 안 + 참호 밖
+          var px = m.x - l.a[0], py = m.y - 3 - l.a[1], along = px * ux + py * uy, perp = Math.abs(px * nx + py * ny);
+          if (along > -2 && along < len + 2 && perp < l.w && !inF && self.safe <= 0) {
+            self.shotHit++;
+            self.backOff('총알이 빗발쳐요! 안전한 곳으로 물러났어요\n붉은 줄이 깜빡이면 줄 밖이나 모래주머니 참호로!', [255, 220, 150]);
+          }
+        } else l.flash.setAlpha(0);
+        l.tr = l.tr.filter(function (b) {
+          b.s += b.sp * dt; if (b.s > len + 14) return false;
+          var hx = ox + sx * b.s + nx * b.off, hy = oy + sy * b.s + ny * b.off;
+          bg.lineStyle(3, 0xff9a30, 0.35); bg.lineBetween(hx - sx * 14, hy - sy * 14, hx, hy);
+          bg.lineStyle(1.2, 0xfff2b0, 1); bg.lineBetween(hx - sx * 9, hy - sy * 9, hx, hy);
+          return true;
+        });
+      }
+    });
+  }
   shoot(i) {
-    var self = this, T = VN_SHOTS[i], k = this.k, FW = 112, FH = 74;
+    var self = this, T = this.ST.shots[i], k = this.k, FW = 112, FH = 74;
     this.wait = true; this.g.clear(); this.marks[i].setVisible(false); this.bang.setAlpha(0);
     tone(1800, 0.03, 'square', 0.05); tone(300, 0.06, 'square', 0.04, 0.03);
     var cx = Phaser.Math.Clamp(T.x, FW / 2, VW - FW / 2), cy = Phaser.Math.Clamp(T.y, FH / 2, VH - FH / 2);
@@ -1429,23 +1624,42 @@ class Jungle extends Phaser.Scene {
       SFX.ok();
       UI.develop(c.toDataURL(), T, k).then(function () {
         var ph = pic(self, VW / 2, VH / 2, key).setDepth(70).setScale(0.9 / HD);
-        self.tweens.add({ targets: ph, x: VW - 22 - k * 36, y: 25, scale: 0.28 / HD, angle: k % 2 ? 3 : -3, duration: 520, ease: 'Quad.Out' });
-        self.got[i] = 1; self.k++; self.focus = 0; self.cur = -1; self.wait = false; self.target = null;
+        self.tweens.add({ targets: ph, x: self.thumbX(k), y: 28, scale: 0.22 / HD, angle: k % 2 ? 3 : -3, duration: 520, ease: 'Quad.Out' });
+        self.got[i] = 1; self.k++; self.kk++; self.focus = 0; self.cur = -1; self.wait = false; self.target = null;
         self.cp = { x: T.x, y: T.y + T.r * 0.5 };
-        self.shells = []; self.shellG.clear(); self.nextShell = self.t + 4;
+        self.shells = []; self.shellG.clear(); self.nextShell = self.t + 3;
         Object.keys(self.keys).forEach(function (kk) { self.keys[kk].reset(); });
       });
     });
   }
+  endStage() {
+    var self = this;
+    this.over = true; this.g.clear(); this.shellG.clear(); this.warnG.clear(); this.bulG.clear(); this.lightG.clear(); this.shells = []; this.bang.setAlpha(0); this.ring.setVisible(false);
+    this.lanes.forEach(function (l) { l.flash.setAlpha(0); });
+    this.marks.forEach(function (mm) { mm.setVisible(false); });
+    if (this.si === 0) {   // 2구역으로
+      var bx = this.add.rectangle(VW / 2, VH / 2, 330, 92, 0x141222, 0.94).setStrokeStyle(3, 0xffd34a).setDepth(100);
+      txt(this, VW / 2, VH / 2 - 26, this.kk >= this.ST.shots.length ? '1구역 취재 끝!' : '1구역 시간 끝!', 18, '#ffd34a').setOrigin(0.5).setDepth(101);
+      txt(this, VW / 2, VH / 2 + 4, '다음은 2구역: 총알이 빗발치는 교전 지역', 12, '#f4eedd').setOrigin(0.5).setDepth(101);
+      txt(this, VW / 2, VH / 2 + 26, '붉은 줄이 깜빡이면 줄 밖이나 모래주머니 참호로!', 10, '#ff9a8a').setOrigin(0.5).setDepth(101);
+      SFX.card(); $('miniTip').classList.add('hidden');
+      this.time.delayedCall(2800, function () { self.scene.restart({ si: 1, k: self.k, caught: self.caught, hit: self.hit, shotHit: self.shotHit }); });
+      return;
+    }
+    S.mini.jungle = { shots: this.k, total: VN_NS, caught: this.caught, hit: this.hit, shot: this.shotHit }; save();
+    endMini(this, this.k >= VN_NS ? '취재 완료!' : '시간 끝!', '현장 사진 ' + this.k + '장 · 이 전쟁은 1975년 북베트남의 승리로 끝나고 베트남은 통일되었어요', S.mini.jungle);
+  }
   update(time, dtm) {
     if (this.over) return;
-    var self = this, dt = Math.min(0.05, dtm / 1000), m = this.me, k = this.keys;
+    var self = this, dt = Math.min(0.05, dtm / 1000), m = this.me, k = this.keys, ST = this.ST;
     // 헬리콥터는 멈춤 중에도 돈다
-    var L = VN_SHOTS[2], ht = time / 1000, hx = L.x - 6 + Math.cos(ht * 0.5) * 22, hy = L.y - 26 + Math.sin(ht * 0.5) * 10;
-    this.heli.setPosition(hx, hy).setRotation(ht * 0.5 + Math.PI); this.heliSh.setPosition(hx + 6, hy + 30);
-    var ra = ht * 22; this.rotor.clear().lineStyle(1, 0xd8d8c8, 0.55);
-    this.rotor.lineBetween(hx - Math.cos(ra) * 15, hy - Math.sin(ra) * 15, hx + Math.cos(ra) * 15, hy + Math.sin(ra) * 15);
-    this.rotor.lineBetween(hx - Math.cos(ra + 1.57) * 15, hy - Math.sin(ra + 1.57) * 15, hx + Math.cos(ra + 1.57) * 15, hy + Math.sin(ra + 1.57) * 15);
+    if (ST.heli) {
+      var L = ST.shots[2], ht = time / 1000, hx = L.x - 6 + Math.cos(ht * 0.5) * 22, hy = L.y - 26 + Math.sin(ht * 0.5) * 10;
+      this.heli.setPosition(hx, hy).setRotation(ht * 0.5 + Math.PI); this.heliSh.setPosition(hx + 6, hy + 30);
+      var ra = ht * 22; this.rotor.clear().lineStyle(1, 0xd8d8c8, 0.55);
+      this.rotor.lineBetween(hx - Math.cos(ra) * 15, hy - Math.sin(ra) * 15, hx + Math.cos(ra) * 15, hy + Math.sin(ra) * 15);
+      this.rotor.lineBetween(hx - Math.cos(ra + 1.57) * 15, hy - Math.sin(ra + 1.57) * 15, hx + Math.cos(ra + 1.57) * 15, hy + Math.sin(ra + 1.57) * 15);
+    }
     if (this.wait) return;
     this.t += dt; if (this.safe > 0) this.safe -= dt;
     // 이동
@@ -1458,18 +1672,18 @@ class Jungle extends Phaser.Scene {
       if (vx || vy) this.target = null;
       else if (this.target) { var tdx = this.target.x - m.x, tdy = this.target.y - m.y, td = Math.hypot(tdx, tdy); if (td < 2) this.target = null; else { vx = tdx / td; vy = tdy / td; } }
       if (vx || vy) {
-        var len = Math.hypot(vx, vy), sp = (this.inPaddy() ? 30 : 58) * dt * Math.min(1, len);
+        var len = Math.hypot(vx, vy), sp = (this.slow() ? 30 : 58) * dt * Math.min(1, len);
         m.x = Phaser.Math.Clamp(m.x + vx / len * sp, 8, VW - 8); m.y = Phaser.Math.Clamp(m.y + vy / len * sp, 52, VH - 4);
         if (vx) m.setFlipX(vx < 0); moving = true;
       }
     }
-    var hid = this.hidden();
-    m.setAlpha(hid ? 0.45 : 1);
+    var hid = this.hidden(), fox = this.inFox();
+    m.setAlpha(hid ? 0.45 : 1).setScale(fox ? 0.52 : 0.62);
     this.shadow.setPosition(m.x, m.y + 0.5); this.ring.setPosition(m.x, m.y + 0.5);
-    this.cam.setPosition(m.x + (m.flipX ? -2.5 : 2.5), m.y - 6).setVisible(this.stun <= 0);
-    // 경계등
+    this.cam.setPosition(m.x + (m.flipX ? -2.5 : 2.5), m.y - 6).setVisible(this.stun <= 0 && !fox);
+    // 경계등(1구역)
     var lg = this.lightG; lg.clear(); var lit = false;
-    VN_TOWER.forEach(function (T) {
+    ST.tower.forEach(function (T) {
       var a = T.ph + self.t * T.sp;
       lg.fillStyle(0xfff0b0, 0.3); lg.slice(T.x, T.y, T.range, a - T.half, a + T.half, false); lg.fillPath();
       lg.lineStyle(1, 0xfff0b0, 0.5); lg.strokePath();
@@ -1477,12 +1691,14 @@ class Jungle extends Phaser.Scene {
       var dx = m.x - T.x, dy = m.y - 4 - T.y, dd = Math.hypot(dx, dy);
       if (dd < T.range && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - a)) < T.half) lit = true;
     });
-    if (lit && !hid && this.safe <= 0 && this.stun <= 0) this.alert += dt / 0.5; else this.alert = Math.max(0, this.alert - dt * 0.9);
+    if (lit && !hid && this.safe <= 0 && this.stun <= 0) this.alert += dt / ST.alert; else this.alert = Math.max(0, this.alert - dt * 0.9);
     this.bang.setPosition(m.x, m.y - 12).setAlpha(Math.min(1, this.alert * 1.4));
-    if (this.alert >= 1) this.caughtNow();
-    // 포탄 떨어질 곳(붉은 원) — 1.7초 뒤에 떨어진다
+    if (this.alert >= 1) { this.caught++; this.backOff('경계등에 들켰어요! 안전한 곳으로 물러나요\n수풀에 숨어서 불빛이 지나가길 기다려요', [255, 236, 170]); }
+    // 총알 줄기
+    this.lanesUpdate(dt);
+    // 포탄 떨어질 곳(붉은 원)
     if (this.t > this.nextShell && Math.hypot(m.x - this.cp.x, m.y - this.cp.y) < 26) this.nextShell = this.t + 1;   // 출발점·찍은 곳 근처는 안전
-    if (this.t > this.nextShell) { this.dropShell(); this.nextShell = this.t + 4.2 + Math.random() * 2.2; }
+    if (this.t > this.nextShell) { this.dropShell(); this.nextShell = this.t + ST.shell[0] + Math.random() * (ST.shell[1] - ST.shell[0]); }
     var sg = this.shellG; sg.clear();
     this.shells = this.shells.filter(function (s) {
       s.t += dt; var f = s.t / s.fuse;
@@ -1491,12 +1707,13 @@ class Jungle extends Phaser.Scene {
       sg.lineStyle(1.5, 0xff5a3a, 0.5 + 0.5 * Math.abs(Math.sin(s.t * 10))); sg.strokeCircle(s.x, s.y, s.r);
       return true;
     });
+    this.amb -= dt; if (this.amb <= 0) { this.ambient(); this.amb = this.si ? 1.4 + Math.random() * 1.8 : 3.5 + Math.random() * 3; }
     // 취재 지점: 원 안에서 멈춰 서면 초점이 맞고 찰칵
     var g = this.g; g.clear(); var here = -1;
-    VN_SHOTS.forEach(function (s, i) { if (!self.got[i] && Math.hypot(m.x - s.x, m.y - 3 - s.y) < s.r) here = i; });
+    ST.shots.forEach(function (s, i) { if (!self.got[i] && Math.hypot(m.x - s.x, m.y - 3 - s.y) < s.r) here = i; });
     if (here !== this.cur) { this.cur = here; this.focus = 0; }
     if (here >= 0) {
-      var S0 = VN_SHOTS[here];
+      var S0 = ST.shots[here];
       if (!moving && this.stun <= 0) this.focus = Math.min(1, this.focus + dt / 0.9); else this.focus = Math.max(0, this.focus - dt * 1.5);
       var col = this.focus >= 1 ? 0x5dff8a : 0xffd34a, Lw = 34, Hh = 24;
       g.lineStyle(2, col, 1);
@@ -1505,15 +1722,10 @@ class Jungle extends Phaser.Scene {
       if (this.focus >= 1) { this.shoot(here); return; }
     }
     if (moving && time - (this.lastStep || 0) > 260) { this.lastStep = time; SFX.step(); }
-    var next = VN_SHOTS.filter(function (s, i) { return !self.got[i]; }).map(function (s) { return s.s; });
-    this.hud.setText(next.length ? '취재 사진 ' + this.k + '/3 · 남은 곳: ' + next.join(', ') : '취재 완료!');
-    this.bar.width = 140 * Math.max(0, 1 - this.t / this.limit);
-    if (this.k >= 3 || this.t >= this.limit) {
-      this.over = true; this.g.clear(); this.shellG.clear(); this.shells = []; this.bang.setAlpha(0); this.ring.setVisible(false);
-      this.marks.forEach(function (mm) { mm.setVisible(false); });
-      S.mini.jungle = { shots: this.k, caught: this.caught, hit: this.hit }; save();
-      endMini(this, this.k >= 3 ? '취재 완료!' : '시간 끝!', '현장 사진 ' + this.k + '장 · 이 전쟁은 1975년 북베트남의 승리로 끝나고 베트남은 통일되었어요', S.mini.jungle);
-    }
+    var next = ST.shots.filter(function (s, i) { return !self.got[i]; }).map(function (s) { return s.s; });
+    this.hud.setText('취재 사진 ' + this.k + '/' + VN_NS + (next.length ? ' · 남은 곳: ' + next.join(', ') : ''));
+    this.bar.width = 140 * Math.max(0, 1 - this.t / ST.limit);
+    if (this.kk >= ST.shots.length || this.t >= ST.limit) this.endStage();
   }
 }
 
@@ -1846,11 +2058,11 @@ var UI = window.CWUI = {
       '<p>화면에 <b>"타전!"</b>이 뜨는 순간 ' + TT('<b>Space</b>', '<b>화면을 톡</b>') + '! 누구보다 먼저 본부에 알리면 <b>특종</b>이에요. 신호보다 먼저 누르면 부정 출발!</p>' +
       '<p>소식마다 <b>그 나라의 국기, 이름, 실제 독립 날짜</b>가 나와요. 17개국을 모두 지켜보세요.</p>' +
       '<p class="cr">교과서 220쪽은 "1960년에 17개국 독립"까지 다뤄요. 나라 이름·날짜·국기(1960년 무렵 모양)는 더 알아보기 자료예요. 늦게 보내도 독립은 그대로 이루어져요.</p>', '취재 시작 ▶');
-    if (name === 'jungle') return UI.card('img/scenes/vn_heli.jpg', '미니게임 · 1966 베트남', '종군 기자 현장 취재',
-      '<p>냉전이 <b>실제 전쟁(열전)</b>이 된 베트남. 이번에는 <b>종군 기자</b>가 되어 현장에 들어가요. 총은 없어요. 들고 가는 것은 <b>사진기</b>뿐!</p>' +
-      TT('<p><b>← ↑ ↓ →</b>(또는 마우스 클릭)로 움직여', '<p>왼쪽 아래 <b>이동판</b>(또는 가고 싶은 곳을 톡)으로 움직여') + ' <b>노란 ▼</b> 세 곳(<b>마을 · 여러 나라 국기가 걸린 건물 · 헬리콥터 착륙장</b>)에서 <b>멈춰 서면</b> 찰칵! 찍은 사진은 <b>그때의 실제 기록 사진</b>으로 인화돼요.</p>' +
-      '<p><b>경계등 불빛</b>에 오래 비치면 들켜서 뒤로 물러나야 해요. <b>수풀</b> 속에 숨으면 보이지 않아요. <b>붉은 원</b>은 포탄이 떨어질 곳이니 얼른 피하세요. 논에서는 걸음이 느려져요.</p>' +
-      '<p class="cr">게임 그림은 일반적인 모습이에요. 기자는 전쟁의 결과를 바꿀 수 없어요. 이 전쟁은 1975년 북베트남의 승리로 끝나고 베트남은 통일되었어요(교과서 219쪽).</p>', '취재 시작 ▶');
+    if (name === 'jungle') return UI.card('img/scenes/vn_heli.jpg', '미니게임 · 베트남 전쟁', '종군 기자 현장 취재',
+      '<p>냉전이 <b>실제 전쟁(열전)</b>이 된 베트남. <b>종군 기자</b>가 되어 현장에 들어가요. 총은 없어요. <b>사진기</b>뿐!</p>' +
+      TT('<p><b>← ↑ ↓ →</b>(또는 마우스 클릭)로 움직여', '<p><b>이동판</b>(또는 화면 톡)으로 움직여') + ' <b>노란 ▼</b>에서 <b>멈춰 서면</b> 찰칵! <b>1구역 정글 마을</b> 3장 + <b>2구역 교전 지역</b> 3장, 모두 <b>6장</b>. 사진은 <b>실제 기록 사진</b>으로 인화돼요.</p>' +
+      '<p><b>경계등</b>은 <b>수풀</b>에 숨어 피하고, <b>붉은 원</b>(포탄)은 얼른 벗어나요. <b>깜빡이는 붉은 줄</b>은 곧 총알이 빗발칠 곳! 줄 밖이나 <b>모래주머니 참호</b>로 피해요.</p>' +
+      '<p class="cr">게임 그림은 일반적인 모습이고, 쏘는 사람은 그리지 않았어요. 기자는 결과를 바꿀 수 없어요. 이 전쟁은 1975년 북베트남의 승리로 끝나고 베트남은 통일되었어요(교과서 219쪽).</p>', '취재 시작 ▶');
     if (name === 'typing') return UI.card('img/scenes/q8.jpg', '미니게임 · 1955 반둥', '회의록 타자 치기',
       '<p>회의장 안내원이 회의록 정리를 부탁했어요. 1950년대 회의장의 <b>타자기</b>로, 문장 속 <b>노란 낱말</b>을 그대로 쳐서 회의록을 완성해요.</p>' +
       '<p>한 글자 칠 때마다 타자기가 찰칵! 한 줄을 다 치면 "땡" 하고 다음 줄로 넘어가요. 띄어쓰기는 틀려도 괜찮아요. 6줄을 완성하면 성공!</p>', '타자기 앞에 앉기 ▶');
@@ -1996,9 +2208,10 @@ var UI = window.CWUI = {
     return new Promise(function (done) {
       var w = $('develop');
       $('dvPix').src = pix; $('dvReal').src = T.img; $('dvBox').classList.remove('dev');
-      $('dvN').textContent = '사진 ' + (k + 1) + ' / 3 · ' + T.t;   // T.when·T.head가 있으면(베트남) 그 글을 쓴다
+      var of = T.of || 3;   // 베트남은 6장(T.of), T.when·T.head가 있으면 그 글을 쓴다
+      $('dvN').textContent = '사진 ' + (k + 1) + ' / ' + of + ' · ' + T.t;
       $('dvT').textContent = '인화 중…'; $('dvCap').textContent = ''; $('dvTb').classList.add('hidden'); $('dvCr').textContent = '';
-      $('dvLbl').textContent = '내가 찍은 사진'; $('dvGo').disabled = true; $('dvGo').textContent = k < 2 ? '다음 장면 찍기 ▶' : '사진 완성 ▶';
+      $('dvLbl').textContent = '내가 찍은 사진'; $('dvGo').disabled = true; $('dvGo').textContent = k < of - 1 ? '다음 장면 찍기 ▶' : '사진 완성 ▶';
       w.classList.remove('hidden');
       tone(220, 0.4, 'sine', 0.03); tone(330, 0.4, 'sine', 0.02, 0.4);
       setTimeout(function () {
@@ -2249,7 +2462,7 @@ var UI = window.CWUI = {
     var a = S.mini.airlift, t = S.mini.telegram, ph = S.mini.photo, af = S.mini.africa, ty = S.mini.typing, vj = S.mini.jungle;
     return { questScore: NQ + '개 중 ' + done + '개', hints: hints.join(', ') || '없음', incomplete: miss.join(', ') || '없음',
       mini: [a ? '보급품 ' + a.landed + '개' : '보급 안 함', ph ? '사진 ' + ph.shots + '장' : '사진 안 함', t ? '전보 사실 ' + t.good + '개·오류 ' + t.bad + '개' : '전보 안 함',
-             af ? '아프리카 특종 ' + af.rec + '/' + af.total : '아프리카 취재 안 함', vj ? '베트남 사진 ' + vj.shots + '장' : '베트남 취재 안 함', ty ? '회의록 ' + ty.done + '/' + ty.total + '줄' : '회의록 안 함'].join(' / '),
+             af ? '아프리카 특종 ' + af.rec + '/' + af.total : '아프리카 취재 안 함', vj ? '베트남 사진 ' + vj.shots + '/' + (vj.total || 3) + '장' : '베트남 취재 안 함', ty ? '회의록 ' + ty.done + '/' + ty.total + '줄' : '회의록 안 함'].join(' / '),
       playTime: S.startedAt ? Math.round((Date.now() - S.startedAt) / 60000) + '분' : '' };
   },
   // 지도가 물들 때 오른쪽 아래에 무슨 일인지 알려 준다(HTML이라 크롬 번역도 된다)
