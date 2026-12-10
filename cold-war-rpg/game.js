@@ -170,6 +170,9 @@ var MUS = (function () {
   var on = true, cur = null, timer = null, nextT = 0, step = 0, out = null, pulse = null, nb = null, ev = null;
   var CH = { C: [0, 'M'], Dm: [2, 'm'], E: [4, 'M'], F: [5, 'M'], Gm: [7, 'm'], G: [7, 'M'], Em: [4, 'm'], A: [9, 'M'], Am: [9, 'm'], Bb: [10, 'M'] };
   var SONGS = {
+    // 시작 화면: 느리고 장중한 행진(라단조)
+    title: { bpm: 84, lead: 0.045, drum: 1, chords: 'Dm Bb Gm A Dm F Gm A',
+      mel: 'D5:6 F5:2 A5:8 | Bb5:4 A5:4 G5:4 F5:4 | G5:6 F5:2 E5:4 D5:4 | E5:8 C#5:4 A4:4 | D5:6 F5:2 A5:6 D6:2 | C6:4 A5:4 F5:4 A5:4 | Bb5:6 A5:2 G5:4 E5:4 | A5:12 .:4' },
     // 1·2장: 긴장된 첩보 분위기(라단조)
     map1: { bpm: 96, lead: 0.05, drum: 1, swing: 0, chords: 'Dm Dm Bb C Dm Dm Gm A Bb C Am Dm Gm C F A',
       mel: 'D5:6 A4:2 D5:4 E5:4 | F5:6 E5:2 D5:4 C5:4 | D5:6 C5:2 Bb4:8 | C5:4 E5:4 G5:4 E5:4 | D5:6 A4:2 D5:4 F5:4 | A5:8 G5:4 F5:4 | G5:6 F5:2 E5:4 D5:4 | C#5:8 E5:4 A4:4 | F5:4 D5:4 Bb4:4 D5:4 | E5:4 C5:4 G4:4 C5:4 | E5:6 D5:2 C5:4 E5:4 | D5:12 .:4 | Bb5:4 A5:4 G5:4 D5:4 | E5:4 G5:4 E5:4 C5:4 | F5:6 E5:2 F5:4 A5:4 | E5:8 C#5:4 .:4' },
@@ -2075,10 +2078,55 @@ var UI = window.CWUI = {
     return new Promise(function (done) {
       UI._mini = done; MAP.scene.pause(); MAP.scene.setVisible(false); $('hud').classList.add('hidden');
       MAP.scale.setGameSize(VW * HD, VH * HD);   // 미니게임은 2배 해상도
-      MAP.scene.launch(name);
+      MAP.scene.launch(name, {});   // 빈 데이터를 꼭 넘긴다(베트남 2구역에서 다시 시작한 데이터가 남지 않게)
     });
   },
-  miniDone: function () { MAP.scale.setGameSize(VW, VH); MUS.chapter(); MAP.scene.setVisible(true); MAP.scene.resume(); $('hud').classList.remove('hidden'); var f = UI._mini; UI._mini = null; if (f) f(); },
+  miniDone: function () { MAP.scale.setGameSize(VW, VH); if (!UI.practicing) { MUS.chapter(); $('hud').classList.remove('hidden'); } MAP.scene.setVisible(true); MAP.scene.resume(); var f = UI._mini; UI._mini = null; if (f) f(); },
+  // 시작 화면의 '미니게임 체험': 출장 기록(S.mini)은 건드리지 않고 미니게임만 해 본다
+  practiceList: [
+    { n: 'airlift', q: '③ 베를린', y: '1948', t: '하늘길로 보급품 나르기', d: '육로가 막힌 서베를린에 수송기로 보급품 떨어뜨리기', img: 'img/scenes/q3.jpg' },
+    { n: 'photo', q: '④ 베이징', y: '1949', t: '선포식 사진 찍기', d: '중화 인민 공화국 수립을 선포하는 날의 장면 찍기', img: 'img/scenes/beijing.jpg' },
+    { n: 'telegram', q: '⑥ 쿠바', y: '1962', t: '본부로 보낼 전보 받기', d: '쏟아지는 소식 가운데 사실인 낱말만 받기', img: 'img/scenes/q5.jpg' },
+    { n: 'jungle', q: '⑦ 베트남', y: '1964~1975', t: '종군 기자 현장 취재', d: '경계등·총알·포탄을 피해 현장 사진 6장 찍기', img: 'img/scenes/vn_heli.jpg' },
+    { n: 'africa', q: '⑧ 카이로', y: '1960', t: '독립 소식 취재 경쟁', d: '"타전!"이 뜨면 누구보다 먼저 독립 소식 알리기', img: null },
+    { n: 'typing', q: '⑨ 반둥', y: '1955', t: '회의록 타자 치기', d: '1950년대 타자기로 회의록 완성하기', img: 'img/scenes/q8.jpg' }
+  ],
+  openPractice: function () {
+    $('pList').innerHTML = UI.practiceList.map(function (m, i) {
+      return '<button class="pitem" type="button" data-i="' + i + '">' +
+        (m.img ? '<img class="pimg" src="' + m.img + '" alt="" loading="lazy">' : '<div class="pimg ptxt">1960<small>아프리카의 해</small></div>') +
+        '<div class="pinfo"><small>' + esc(m.q) + ' · ' + esc(m.y) + '</small><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></div></button>';
+    }).join('');
+    $('pList').querySelectorAll('.pitem').forEach(function (b) { b.onclick = function () { SFX.tick(); UI.practice(UI.practiceList[+b.dataset.i].n); }; });
+    $('practice').classList.remove('hidden'); $('backLink').classList.add('hidden');
+    var f = $('pList').querySelector('.pitem'); if (f) f.focus();
+  },
+  closePractice: function () { $('practice').classList.add('hidden'); $('backLink').classList.remove('hidden'); $('miniBtn').focus(); },
+  practice: function (name) {
+    if (!MAP) { $('startMsg').textContent = '지도를 그리는 중이에요. 잠시 뒤 다시 눌러 주세요.'; return; }
+    var keep = JSON.stringify(S.mini || {});
+    UI.practicing = name; UI.busy = true; audio();
+    $('practice').classList.add('hidden'); $('start').classList.add('hidden'); $('backLink').classList.add('hidden');
+    UI.miniIntro(name).then(function () {
+      if (name !== 'typing') $('pqBtn').classList.remove('hidden');
+      return UI.startMini(name);
+    }).then(function () {
+      try { S.mini = JSON.parse(keep); } catch (e) { S.mini = {}; }
+      save();
+      UI.practicing = false; UI.busy = false;
+      $('pqBtn').classList.add('hidden'); $('hud').classList.add('hidden'); $('joy').classList.add('off');
+      $('start').classList.remove('hidden'); $('practice').classList.remove('hidden');
+      MUS.play('title');
+      var b = $('pList').querySelector('.pitem[data-i="' + UI.practiceList.map(function (m) { return m.n; }).indexOf(name) + '"]'); if (b) b.focus();
+    });
+  },
+  // 체험 중 '그만하기': 인화 창이 열려 있으면 먼저 닫고, 장면을 멈춘 뒤 목록으로
+  quitPractice: function () {
+    var n = UI.practicing; if (!n || n === 'typing' || !MAP) return;
+    var sc = MAP.scene.get(n); if (!sc || !sc.sys.isActive() || sc.over) return;
+    if (!$('develop').classList.contains('hidden')) { $('dvGo').disabled = false; $('dvGo').click(); }
+    setTimeout(function () { if (!MAP.scene.isActive(n)) return; MAP.scene.stop(n); $('miniTip').classList.add('hidden'); $('develop').classList.add('hidden'); UI.miniDone(); }, 40);
+  },
   // 반둥 회의록: 1950년대 타자기. 입력칸 하나를 계속 쓰고(휴대폰 키보드가 닫히지 않게), 칠 때마다 타자 소리·글쇠·활자대가 움직인다.
   typing: function () {
     return new Promise(function (done) {
@@ -2123,7 +2171,7 @@ var UI = window.CWUI = {
         $('twGo').onclick = function () {
           if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); }
           w.classList.add('hidden'); w.classList.remove('kbopen'); w.style.top = w.style.height = w.style.bottom = '';
-          MUS.chapter(); done(S.mini.typing);
+          if (!UI.practicing) MUS.chapter(); done(S.mini.typing);
         };
       }
       // 글쇠 하나가 눌리고 활자대가 종이를 때린다
@@ -2547,6 +2595,33 @@ function wire() {
     p.then(function () { UI.busy = false; UI.playing = true; if (S.idx < NQ) MAP.refresh(true); else { MAP.frozen = false; UI.openReport(); } });
   };
   $('proBtn').onclick = function () { UI.prologue(); };
+  $('miniBtn').onclick = function () { SFX.tick(); UI.openPractice(); };
+  $('pClose').onclick = function () { UI.closePractice(); };
+  $('practice').addEventListener('click', function (e) { if (e.target === this) UI.closePractice(); });
+  $('pqBtn').onclick = function () { UI.quitPractice(); };
+  // 시작 화면 음악: 브라우저는 사용자가 한 번 누르거나 키를 쳐야 소리를 내 준다 → 첫 입력 때 바로 튼다
+  function musLbl() {
+    var o = MUS.isOn(), st = $('stMus');
+    $('musBtn').textContent = o ? '음악 켬' : '음악 끔'; $('musBtn').setAttribute('aria-pressed', o);
+    st.textContent = !UI.musStarted ? '♪ 음악 켜기' : o ? '♪ 음악 켬' : '♪ 음악 끔';
+    st.setAttribute('aria-pressed', UI.musStarted && o); st.classList.toggle('wait', !UI.musStarted); st.classList.toggle('off', UI.musStarted && !o);
+  }
+  UI.musLbl = musLbl;
+  function startTitle() { if (!$('start').classList.contains('hidden') && !UI.practicing && !UI.playing) MUS.play('title'); }
+  function kick(e) {
+    if (e && e.target && e.target.closest && e.target.closest('#stMus')) return;   // 음악 버튼은 자기 일을 한다
+    audio(); UI.musStarted = true; startTitle(); musLbl();
+    ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.removeEventListener(ev, kick, true); });
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.addEventListener(ev, kick, true); });
+  $('stMus').onclick = function () {
+    audio();
+    if (!UI.musStarted) { UI.musStarted = true; if (!MUS.isOn()) MUS.toggle(); startTitle(); kick(); }
+    else MUS.toggle();
+    musLbl();
+  };
+  startTitle();   // 이미 소리를 낼 수 있는 브라우저면 바로 흐른다
+  if (AC && AC.state === 'running') kick();
   // 메뉴: 계속 / 시작 화면으로(기록 유지) / 게임 설명 / 처음부터 다시(기록 지움, 두 번 눌러 확인)
   var menuWas = false;
   function closeMenu() { $('menu').classList.add('hidden'); UI.busy = menuWas; $('mReset').dataset.sure = ''; $('mReset').textContent = '처음부터 다시 시작 (기록 지움)'; $('mMsg').textContent = ''; }
@@ -2583,7 +2658,7 @@ function wire() {
   if (S.sent) $('endBtn').classList.remove('hidden');
   $('repBack').onclick = function () { $('report').classList.add('hidden'); UI.busy = false; MUS.chapter(); };
   $('srBtn').onclick = function () { UI.senior(); };
-  $('musBtn').onclick = function () { var o = MUS.toggle(); this.textContent = o ? '음악 켬' : '음악 끔'; this.setAttribute('aria-pressed', o); };
+  $('musBtn').onclick = function () { MUS.toggle(); musLbl(); };
   $('sendBtn').onclick = function () {
     var btn = this, msg = $('sendMsg'), rep = UI.reportText();
     msg.className = 'msg';

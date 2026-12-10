@@ -45,6 +45,25 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mgrid .btn{width:100%}
 @media(max-width:640px){#chapLbl{display:none}#hud .chip{font-size:13px;padding:3px 7px}}
 /* 시작 화면 */
+.stmus{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:2;min-height:38px;font-size:14px;padding:4px 14px}
+.stmus.off{opacity:.75}
+.stmus.wait{animation:stmusp 1.4s ease-in-out infinite}
+@keyframes stmusp{50%{box-shadow:inset -4px -4px 0 #c9951c,inset 4px 4px 0 #fff3b8,0 0 0 3px var(--ink),0 0 0 7px rgba(255,211,74,.55)}}
+#practice{position:fixed;inset:0;z-index:42;display:grid;place-items:center;padding:16px;background:rgba(7,6,12,.78);overflow:auto}
+#practice .card{width:min(780px,100%)}
+.plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 4px}
+.pitem{display:flex;flex-direction:column;text-align:left;background:#fffaf0;color:var(--ink);border:0;box-shadow:0 0 0 3px var(--ink);padding:0;cursor:pointer;font:inherit;transition:transform .12s}
+.pitem:hover{transform:translateY(-3px);box-shadow:0 0 0 3px var(--ink),0 6px 0 rgba(20,18,34,.35)}
+.pitem:focus-visible{outline:3px dashed var(--red);outline-offset:4px}
+.pimg{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-bottom:3px solid var(--ink);background:#2a3560}
+.ptxt{display:grid;place-items:center;color:var(--yel);font-size:30px;font-weight:700;line-height:1.1;text-align:center;background:linear-gradient(135deg,#1f6b3a,#c8932a 55%,#b8352a)}
+.ptxt small{display:block;font-size:13px;color:#fff}
+.pinfo{padding:8px 10px 10px}
+.pinfo small{display:inline-block;background:var(--ink);color:#f4eedd;font-size:12px;padding:1px 7px}
+.pinfo b{display:block;font-size:16px;margin:5px 0 2px}
+.pinfo span{display:block;font-size:13px;color:#5a4e3a;line-height:1.45}
+#pqBtn{position:fixed;top:max(8px,env(safe-area-inset-top));right:10px;z-index:30;min-height:34px;font-size:13px;padding:3px 12px}
+@media(max-width:700px){.plist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #start{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(7,6,12,.15),rgba(7,6,12,.75));overflow:auto}
 #start>div{display:flex;flex-direction:column;align-items:center;width:min(560px,100%)}
 .title{text-align:center;width:100%;margin-bottom:14px;text-shadow:0 4px 0 #141222,0 0 24px rgba(255,211,74,.35)}
@@ -442,6 +461,7 @@ body.touch #joy.off{display:none}
 </div>
 
 <section id="start">
+ <button class="btn ghost stmus wait" id="stMus" type="button" aria-pressed="false" title="배경 음악">♪ 음악 켜기</button>
  <div>
   <div class="title">
    <small>중2 역사① · 교과서 216~221쪽</small>
@@ -467,6 +487,7 @@ body.touch #joy.off{display:none}
    <p class="note" id="startMsg"></p>
    <div class="actions">
     <button class="btn ghost" id="proBtn" type="button">게임 설명</button>
+    <button class="btn ghost" id="miniBtn" type="button">미니게임 체험</button>
     <button class="btn ghost" id="lowBtn" type="button" title="노트북에서 게임이 느리면 누르세요">가벼운 화면</button>
     <button class="btn ghost hidden" id="resetBtn" type="button">처음부터</button>
     <button class="btn" id="goBtn" type="button">출장 시작</button>
@@ -475,6 +496,15 @@ body.touch #joy.off{display:none}
  </div>
 </section>
 <section id="prologue" class="hidden" aria-label="게임 설명"></section>
+<section id="practice" class="hidden" aria-label="미니게임 체험">
+ <div class="card px">
+  <h2>미니게임 체험</h2>
+  <p class="note" style="margin-top:0">출장 중에 만나는 미니게임 6가지를 골라서 해 볼 수 있어요. <b>여기서 한 기록은 저장되지 않고</b>, 출장 기록·보고서와 상관없어요.</p>
+  <div class="plist" id="pList"></div>
+  <div class="actions"><button class="btn" id="pClose" type="button">출장 서류로 돌아가기</button></div>
+ </div>
+</section>
+<button class="btn ghost hidden" id="pqBtn" type="button">✕ 체험 그만하기</button>
 <div id="joy" class="off" aria-hidden="true"><b>▲</b><b>▼</b><b>◀</b><b>▶</b><i></i></div>
 <a class="back" id="backLink" href="../" aria-label="수업 목록으로">← 수업 목록</a>
 
@@ -538,6 +568,6 @@ body.touch #joy.off{display:none}
 <script src="land.js?v=2"></script>
 <script src="data.js?v=10"></script>
 <script src="portrait.js?v=2"></script>
-<script src="game.js?v=15"></script>
+<script src="game.js?v=16"></script>
 </body>
 </html>
