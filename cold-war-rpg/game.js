@@ -1243,6 +1243,280 @@ class Photo extends Phaser.Scene {
   }
 }
 
+/* ---------------- 미니게임 ⑥ 1966 베트남 종군 기자 현장 취재 ---------------- */
+// 총을 쏘는 게임이 아니다. 들고 가는 것은 사진기뿐. 경계등 불빛과 포탄이 떨어질 곳(붉은 원)을 피해 세 장면을 기록한다.
+// 그림은 특정 군대·인물을 그리지 않은 일반적인 모습이고, 찍을 때마다 같은 시기의 실제 기록 사진으로 '인화'된다.
+// 플레이어는 결과를 바꾸지 못한다(전쟁은 1975년 북베트남의 승리와 통일로 끝남 — 교과서 219쪽).
+var VN_SHOTS = [
+  { t: '마을 사람들', s: '마을', x: 88, y: 84, r: 20, img: 'img/scenes/vn_village.jpg', when: '1965년',
+    head: '냉전이 아시아에서는 실제 전쟁(열전)이 되었어요',
+    cap: '전쟁을 피해 피란민 수용소에 머무르는 베트남의 노부부(1965년).', credit: '미국 국립 문서 기록 관리청 · 퍼블릭 도메인' },
+  { t: '여러 나라 국기가 걸린 건물', s: '국기 건물', x: 420, y: 82, r: 22, img: 'img/scenes/vn_flags.jpg', when: '1966년 · 사이공',
+    head: '여러 나라가 참전하면서 국제전이 되었어요',
+    cap: '남베트남 편에서 참전한 여러 나라의 국기가 걸린 사이공의 군사 본부 건물(1966년).', credit: 'Gerald Westbury(오스트레일리아 전쟁 기념관) · CC0' },
+  { t: '헬리콥터 착륙장', s: '착륙장', x: 410, y: 214, r: 24, img: 'img/scenes/vn_heli.jpg', when: '1966년',
+    head: '미국은 남베트남을 지원했어요',
+    cap: '병사들을 태우고 착륙장으로 날아가는 미군 헬리콥터들(1966년).', credit: 'James K. F. Dung(미국 육군) · 퍼블릭 도메인' }
+];
+var VN_START = { x: 26, y: 246 };
+var VN_PATH = [[[26, 246], [90, 200], [88, 84]], [[90, 200], [250, 112], [420, 84]], [[250, 112], [300, 196], [410, 214]]];
+var VN_PADDY = [[118, 168, 104, 64], [284, 222, 92, 42], [20, 124, 50, 40], [300, 20, 64, 46]];
+var VN_BUSH = [[58, 226, 10], [92, 166, 10], [86, 118, 10], [140, 186, 10], [176, 150, 11], [226, 128, 10], [268, 150, 10], [300, 92, 10],
+  [350, 80, 10], [382, 100, 9], [292, 184, 10], [338, 204, 10], [372, 170, 9], [48, 70, 9], [206, 210, 10], [440, 150, 10]];
+var VN_TOWER = [{ x: 200, y: 160, range: 92, half: 0.3, sp: 0.85, ph: 0 }, { x: 345, y: 132, range: 74, half: 0.32, sp: -0.7, ph: 2.2 }];
+function segDist(px, py, a, b) {
+  var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Phaser.Math.Clamp(((px - a[0]) * dx + (py - a[1]) * dy) / l, 0, 1) : 0;
+  return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+}
+function nearPath(px, py, m) { return VN_PATH.some(function (p) { for (var i = 0; i < p.length - 1; i++) if (segDist(px, py, p[i], p[i + 1]) < m) return true; return false; }); }
+class Jungle extends Phaser.Scene {
+  constructor() { super('jungle'); }
+  create() {
+    var self = this;
+    hdCam(this);
+    this.limit = 120; this.t = 0; this.over = false; this.wait = false; this.k = 0; this.got = [0, 0, 0];
+    this.caught = 0; this.hit = 0; this.alert = 0; this.stun = 0; this.safe = 0; this.focus = 0; this.cur = -1;
+    this.cp = { x: VN_START.x, y: VN_START.y }; this.shells = []; this.nextShell = 10; this.target = null;
+    var rr = rnd(1966);
+    // 땅·논·길·마을·건물·착륙장(한 번만 그린다)
+    addBig(this, 'vnBg', VW, VH, function (x) {
+      x.fillStyle = grad(x, 0, 0, 0, VH, [[0, '#2a4a34'], [1, '#304e36']]); x.fillRect(0, 0, VW, VH);
+      for (var i = 0; i < 2600; i++) R(x, ['#284530', '#33553a', '#2c4c34', '#3a5c3e'][(rr() * 4) | 0], rr() * VW, rr() * VH, 1 + rr() * 2, 0.5 + rr());
+      VN_PADDY.forEach(function (p) {
+        R(x, '#5a5038', p[0] - 2, p[1] - 2, p[2] + 4, p[3] + 4);
+        x.fillStyle = grad(x, p[0], p[1], p[0] + p[2], p[1] + p[3], [[0, '#3c6c6c'], [1, '#2e5a5e']]); x.fillRect(p[0], p[1], p[2], p[3]);
+        for (var yy = p[1] + 2; yy < p[1] + p[3]; yy += 4) for (var xx = p[0] + 2 + (yy % 8 ? 0 : 2); xx < p[0] + p[2] - 1; xx += 4) R(x, '#6a9a50', xx, yy, 1, 1.5);
+        R(x, 'rgba(255,255,255,.12)', p[0] + 4, p[1] + 3, p[2] * 0.4, 0.5);
+        R(x, '#6a5e42', p[0] + p[2] / 2, p[1], 1.5, p[3]);
+      });
+      x.lineCap = 'round'; x.lineJoin = 'round';
+      [[8, '#463c2a'], [5, '#6e5e42'], [1, '#7e6c4c']].forEach(function (s) {
+        x.lineWidth = s[0]; x.strokeStyle = s[1];
+        VN_PATH.forEach(function (p) { x.beginPath(); p.forEach(function (pt, i) { if (i) x.lineTo(pt[0], pt[1]); else x.moveTo(pt[0], pt[1]); }); x.stroke(); });
+      });
+      // 정글 숲(길·목표·논을 피해서)
+      for (var n = 0; n < 420; n++) {
+        var tx = rr() * VW, ty = rr() * VH, tr2 = 4 + rr() * 7;
+        if (nearPath(tx, ty, 14 + tr2)) continue;
+        if (VN_SHOTS.some(function (s) { return Math.hypot(tx - s.x, ty - s.y) < s.r + 22; })) continue;
+        if (VN_PADDY.some(function (p) { return tx > p[0] - 8 && tx < p[0] + p[2] + 8 && ty > p[1] - 8 && ty < p[1] + p[3] + 8; })) continue;
+        if (Math.hypot(tx - VN_START.x, ty - VN_START.y) < 26) continue;
+        x.fillStyle = 'rgba(10,24,16,.45)'; x.beginPath(); x.arc(tx + 2, ty + 3, tr2, 0, Math.PI * 2); x.fill();
+        x.fillStyle = ['#1c3a26', '#22442c', '#1a3424'][n % 3]; x.beginPath(); x.arc(tx, ty, tr2, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#2e5a38'; x.beginPath(); x.arc(tx - tr2 * 0.3, ty - tr2 * 0.3, tr2 * 0.55, 0, Math.PI * 2); x.fill();
+        R(x, '#4a7a4a', tx - tr2 * 0.45, ty - tr2 * 0.5, 1.5, 1);
+      }
+      // 마을(초가 지붕을 위에서 본 모습)
+      var V = VN_SHOTS[0]; x.fillStyle = '#6a5a40'; x.beginPath(); x.ellipse(V.x, V.y + 2, 30, 20, 0, 0, Math.PI * 2); x.fill();
+      [[-16, -8, 18, 12], [6, -12, 16, 11], [-4, 6, 20, 12]].forEach(function (h) {
+        var hx = V.x + h[0], hy = V.y + h[1];
+        R(x, 'rgba(0,0,0,.3)', hx + 2, hy + 2, h[2], h[3]); R(x, '#a8844a', hx, hy, h[2], h[3]);
+        for (var sx = hx + 1; sx < hx + h[2]; sx += 2) R(x, '#8a6a34', sx, hy, 0.5, h[3]);
+        R(x, '#6a4e24', hx, hy + h[3] / 2 - 0.5, h[2], 1); R(x, '#c8a868', hx, hy, h[2], 0.5);
+      });
+      [[V.x - 22, V.y + 14], [V.x + 18, V.y + 8], [V.x + 4, V.y - 18]].forEach(function (p) { x.fillStyle = '#e0d098'; x.beginPath(); x.arc(p[0], p[1], 2.6, 0, Math.PI * 2); x.fill(); R(x, '#b8a060', p[0] - 0.5, p[1] - 0.5, 1, 1); });
+      // 여러 나라 국기가 걸린 건물(국기는 일반적인 색 띠로만)
+      var B = VN_SHOTS[1];
+      R(x, 'rgba(0,0,0,.35)', B.x - 26, B.y - 14, 54, 22); R(x, '#d8d4c8', B.x - 28, B.y - 16, 54, 22); R(x, '#b8b2a4', B.x - 28, B.y + 3, 54, 3);
+      for (var wx = B.x - 25; wx < B.x + 24; wx += 5) R(x, '#7a8088', wx, B.y - 13, 3, 2);
+      R(x, '#8a8a80', B.x - 30, B.y + 8, 58, 6);
+      ['#c8302a', '#2a4aa8', '#f0ece0', '#e0b830', '#3a7a3a', '#c8302a', '#2a4aa8'].forEach(function (c, i) {
+        var fx = B.x - 26 + i * 8; R(x, '#c8c8c8', fx, B.y + 6, 0.5, 8); R(x, c, fx + 0.5, B.y + 6, 5, 3); R(x, i % 2 ? '#f0ece0' : '#1a1a1a', fx + 0.5, B.y + 7.2, 5, 0.6);
+      });
+      // 헬리콥터 착륙장(풀을 베어 낸 빈터)
+      var L = VN_SHOTS[2]; x.fillStyle = '#7a7450'; x.beginPath(); x.ellipse(L.x, L.y, 30, 22, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#8a845c'; x.beginPath(); x.ellipse(L.x, L.y, 22, 15, 0, 0, Math.PI * 2); x.fill();
+      for (var g2 = 0; g2 < 60; g2++) { var ga = rr() * Math.PI * 2, gd = rr() * 26; R(x, '#9a9468', L.x + Math.cos(ga) * gd, L.y + Math.sin(ga) * gd * 0.7, 1.5, 0.5); }
+      // 경계 초소(망루)
+      VN_TOWER.forEach(function (T) { R(x, 'rgba(0,0,0,.35)', T.x - 4, T.y - 2, 10, 9); R(x, '#4a3a28', T.x - 5, T.y - 5, 10, 10); R(x, '#6a5638', T.x - 4, T.y - 4, 8, 8); R(x, '#3a2c1c', T.x - 5, T.y - 0.5, 10, 1); R(x, '#3a2c1c', T.x - 0.5, T.y - 5, 1, 10); });
+      // 출발점
+      R(x, '#5a5440', VN_START.x - 12, VN_START.y - 4, 24, 14); R(x, '#4a5a3a', VN_START.x - 8, VN_START.y - 2, 14, 9); R(x, '#2a2a22', VN_START.x - 8, VN_START.y + 6, 4, 2); R(x, '#2a2a22', VN_START.x + 3, VN_START.y + 6, 4, 2);
+    });
+    pic(this, 0, 0, 'vnBg').setOrigin(0).setDepth(0);
+    // 숨을 수 있는 수풀(기자보다 위층에 그려서 숨으면 가려진다)
+    addBig(this, 'vnBush', VW, VH, function (x) {
+      VN_BUSH.forEach(function (b, i) {
+        var r2 = rnd(77 + i);
+        x.fillStyle = 'rgba(8,20,12,.4)'; x.beginPath(); x.ellipse(b[0] + 2, b[1] + 3, b[2], b[2] * 0.8, 0, 0, Math.PI * 2); x.fill();
+        for (var l = 0; l < 14; l++) {
+          var a = r2() * Math.PI * 2, d = r2() * b[2] * 0.75, lr = 3 + r2() * 3;
+          x.fillStyle = ['#2e6a36', '#3a7a3e', '#28602e'][l % 3]; x.beginPath(); x.arc(b[0] + Math.cos(a) * d, b[1] + Math.sin(a) * d * 0.8, lr, 0, Math.PI * 2); x.fill();
+        }
+        for (var h = 0; h < 8; h++) R(x, '#5a9a52', b[0] - b[2] * 0.6 + r2() * b[2] * 1.2, b[1] - b[2] * 0.6 + r2() * b[2], 1.5, 1);
+      });
+    });
+    pic(this, 0, 0, 'vnBush').setOrigin(0).setDepth(20);
+    // 종군 기자(철모, 사진기)
+    if (!this.textures.exists('vnMe')) this.textures.addCanvas('vnMe', personCv({ coat: '#7a7458', pants: '#4a4636', hat: 'helmet', hatc: '#5a5a3e', arm: 'hold', shirt: '#f4eedd', skin: '#e6b088' }));
+    this.shadow = this.add.ellipse(VN_START.x, VN_START.y + 1, 9, 3, 0x000000, 0.35).setDepth(9);
+    this.ring = this.add.ellipse(VN_START.x, VN_START.y + 1, 15, 6).setStrokeStyle(1.5, 0xffd34a, 0.9).setDepth(9);
+    this.tweens.add({ targets: this.ring, scaleX: 1.35, scaleY: 1.35, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
+    this.me = this.add.image(VN_START.x, VN_START.y, 'vnMe').setOrigin(0.5, 1).setScale(0.62).setDepth(10);
+    this.cam = this.add.rectangle(VN_START.x, VN_START.y - 5, 2.5, 2, 0x1a1a1a).setDepth(11);
+    this.bang = txt(this, 0, 0, '!', 12, '#ff5a4a').setOrigin(0.5, 1).setDepth(60).setAlpha(0);
+    // 헬리콥터(위에서 본 모습) — 착륙장 위를 맴돈다
+    addBig(this, 'vnHeli', 30, 12, function (x) {
+      R(x, '#141222', 1, 4.5, 14, 2.5); R(x, '#141222', 0, 2, 3, 8);
+      R(x, '#5a6640', 2, 5, 12, 1.5); R(x, '#5a6640', 1, 3, 2, 5);
+      x.fillStyle = '#141222'; x.beginPath(); x.ellipse(20, 6, 9, 5, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#6a7848'; x.beginPath(); x.ellipse(20, 6, 8, 4, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#6a7a8a'; x.beginPath(); x.ellipse(25, 6, 2.5, 2.6, 0, 0, Math.PI * 2); x.fill();
+      R(x, '#7a8a5a', 16, 4, 6, 1);
+    });
+    this.heliSh = this.add.ellipse(0, 0, 16, 6, 0x000000, 0.25).setDepth(5);
+    this.heli = pic(this, 0, 0, 'vnHeli').setDepth(30);
+    this.rotor = this.add.graphics().setDepth(31);
+    // 그때그때 그리는 것들
+    this.lightG = this.add.graphics().setDepth(25);
+    this.shellG = this.add.graphics().setDepth(8);
+    this.g = this.add.graphics().setDepth(40);
+    this.marks = VN_SHOTS.map(function (s) { var m = txt(self, s.x, s.y - s.r - 2, '▼', 13, '#ffd34a').setOrigin(0.5, 1).setDepth(41); self.tweens.add({ targets: m, y: m.y - 3, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); return m; });
+    VN_TOWER.forEach(function (T) { T.lamp = glowAt(self, T.x, T.y, '255,236,170', 18, 0.9, 26); });
+    txt(this, VW / 2, 6, '1966 베트남 · 종군 기자 현장 취재', 11, '#f4eedd').setOrigin(0.5, 0).setDepth(50);
+    this.hud = txt(this, 10, 22, '', 11, '#ffd34a').setDepth(50);
+    this.bar = hudBar(this, 10, 38, 140);
+    this.msg = txt(this, VW / 2, 120, '', 13, '#ff9a8a', { align: 'center' }).setOrigin(0.5).setDepth(60).setAlpha(0);
+    this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D', false);
+    this.input.on('pointerdown', function (p) { self.target = { x: p.worldX, y: p.worldY }; });
+    this.input.on('pointermove', function (p) { if (p.isDown) self.target = { x: p.worldX, y: p.worldY }; });
+    showTip(TT('<b>← ↑ ↓ →</b>(또는 마우스 클릭)로 움직여요 · <b>노란 ▼</b>에서 멈춰 서면 찰칵 · <b>수풀</b>에 숨고 <b>붉은 원</b>은 피해요',
+      '왼쪽 아래 <b>이동판</b>(또는 화면 톡)으로 움직여요 · <b>노란 ▼</b>에서 멈춰 서면 찰칵 · <b>수풀</b>에 숨고 <b>붉은 원</b>은 피해요'));
+    if (!LOW) addVig(this, 0.42, false, 78);
+  }
+  say(s, col) { this.msg.setText(s).setColor(col || '#ff9a8a').setAlpha(1); this.tweens.killTweensOf(this.msg); this.tweens.add({ targets: this.msg, alpha: 0, delay: 1500, duration: 400 }); }
+  hidden() { var m = this.me; return VN_BUSH.some(function (b) { return Math.hypot(m.x - b[0], m.y - 3 - b[1]) < b[2] - 1; }); }
+  inPaddy() { var m = this.me; return VN_PADDY.some(function (p) { return m.x > p[0] && m.x < p[0] + p[2] && m.y > p[1] && m.y < p[1] + p[3]; }); }
+  caughtNow() {
+    this.caught++; this.alert = 0; this.safe = 1.5; this.target = null;
+    SFX.bad(); this.cameras.main.flash(160, 255, 236, 170);
+    this.me.setPosition(this.cp.x, this.cp.y);
+    this.say('경계등에 들켰어요! 안전한 곳으로 물러나요\n수풀에 숨어서 불빛이 지나가길 기다려요');
+  }
+  dropShell() {
+    var m = this.me, a = Math.random() * Math.PI * 2, d = Math.random() * 26;
+    var sx = Phaser.Math.Clamp(m.x + Math.cos(a) * d, 20, VW - 20), sy = Phaser.Math.Clamp(m.y - 4 + Math.sin(a) * d, 50, VH - 14);
+    this.shells.push({ x: sx, y: sy, r: 20, t: 0, fuse: 1.7 });
+    tone(880, 0.08, 'square', 0.03); tone(880, 0.08, 'square', 0.03, 0.18);
+  }
+  boom(s) {
+    var self = this;
+    noise(0.5, 160, 0.6, 0.5, 0, 'lowpass'); tone(60, 0.35, 'triangle', 0.12);
+    this.cameras.main.shake(220, 0.006);
+    var crater = this.add.ellipse(s.x, s.y, s.r * 1.1, s.r * 0.8, 0x2a2418, 0.55).setDepth(2);
+    this.tweens.add({ targets: crater, alpha: 0, delay: 5000, duration: 2000, onComplete: function () { crater.destroy(); } });
+    for (var i = 0; i < 9; i++) {
+      var p = glowAt(this, s.x, s.y, i < 3 ? '255,200,120' : '150,130,100', 10 + Math.random() * 10, 0.8, 28).setBlendMode(i < 3 ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL);
+      var a = Math.random() * Math.PI * 2, d = 6 + Math.random() * s.r;
+      (function (p) { self.tweens.add({ targets: p, x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d * 0.8 - 6, alpha: 0, scaleX: p.scaleX * 2, scaleY: p.scaleY * 2, duration: 600 + Math.random() * 500, onComplete: function () { p.destroy(); } }); })(p);
+    }
+    if (Math.hypot(this.me.x - s.x, this.me.y - 3 - s.y) < s.r && this.safe <= 0) {
+      this.hit++; this.stun = 1.5; this.target = null; this.me.setAngle(-90);
+      this.say('엎드려서 몸을 지켰어요!\n붉은 원이 보이면 얼른 밖으로 피해요', '#ffd34a');
+    }
+  }
+  shoot(i) {
+    var self = this, T = VN_SHOTS[i], k = this.k, FW = 112, FH = 74;
+    this.wait = true; this.g.clear(); this.marks[i].setVisible(false); this.bang.setAlpha(0);
+    tone(1800, 0.03, 'square', 0.05); tone(300, 0.06, 'square', 0.04, 0.03);
+    var cx = Phaser.Math.Clamp(T.x, FW / 2, VW - FW / 2), cy = Phaser.Math.Clamp(T.y, FH / 2, VH - FH / 2);
+    this.game.renderer.snapshotArea(Math.round((cx - FW / 2) * HD), Math.round((cy - FH / 2) * HD), FW * HD, FH * HD, function (im) {
+      self.cameras.main.flash(160, 255, 255, 255);
+      var c = mk(FW * HD, FH * HD), q = c.getContext('2d'); q.drawImage(im, 0, 0);
+      var d = q.getImageData(0, 0, c.width, c.height), a = d.data;
+      for (var j = 0; j < a.length; j += 4) { var v = a[j] * 0.3 + a[j + 1] * 0.59 + a[j + 2] * 0.11; a[j] = a[j + 1] = a[j + 2] = Math.min(255, v * 1.15); }
+      q.putImageData(d, 0, 0);
+      var key = 'vnShot' + k; if (self.textures.exists(key)) self.textures.remove(key); self.textures.addCanvas(key, c);
+      SFX.ok();
+      UI.develop(c.toDataURL(), T, k).then(function () {
+        var ph = pic(self, VW / 2, VH / 2, key).setDepth(70).setScale(0.9 / HD);
+        self.tweens.add({ targets: ph, x: VW - 22 - k * 36, y: 25, scale: 0.28 / HD, angle: k % 2 ? 3 : -3, duration: 520, ease: 'Quad.Out' });
+        self.got[i] = 1; self.k++; self.focus = 0; self.cur = -1; self.wait = false; self.target = null;
+        self.cp = { x: T.x, y: T.y + T.r * 0.5 };
+        self.shells = []; self.shellG.clear(); self.nextShell = self.t + 4;
+        Object.keys(self.keys).forEach(function (kk) { self.keys[kk].reset(); });
+      });
+    });
+  }
+  update(time, dtm) {
+    if (this.over) return;
+    var self = this, dt = Math.min(0.05, dtm / 1000), m = this.me, k = this.keys;
+    // 헬리콥터는 멈춤 중에도 돈다
+    var L = VN_SHOTS[2], ht = time / 1000, hx = L.x - 6 + Math.cos(ht * 0.5) * 22, hy = L.y - 26 + Math.sin(ht * 0.5) * 10;
+    this.heli.setPosition(hx, hy).setRotation(ht * 0.5 + Math.PI); this.heliSh.setPosition(hx + 6, hy + 30);
+    var ra = ht * 22; this.rotor.clear().lineStyle(1, 0xd8d8c8, 0.55);
+    this.rotor.lineBetween(hx - Math.cos(ra) * 15, hy - Math.sin(ra) * 15, hx + Math.cos(ra) * 15, hy + Math.sin(ra) * 15);
+    this.rotor.lineBetween(hx - Math.cos(ra + 1.57) * 15, hy - Math.sin(ra + 1.57) * 15, hx + Math.cos(ra + 1.57) * 15, hy + Math.sin(ra + 1.57) * 15);
+    if (this.wait) return;
+    this.t += dt; if (this.safe > 0) this.safe -= dt;
+    // 이동
+    var vx = 0, vy = 0, moving = false;
+    if (this.stun > 0) { this.stun -= dt; if (this.stun <= 0) m.setAngle(0); }
+    else {
+      if (k.LEFT.isDown || k.A.isDown) vx = -1; else if (k.RIGHT.isDown || k.D.isDown) vx = 1;
+      if (k.UP.isDown || k.W.isDown) vy = -1; else if (k.DOWN.isDown || k.S.isDown) vy = 1;
+      if (!vx && !vy && UI.joy && (UI.joy.x || UI.joy.y)) { vx = UI.joy.x; vy = UI.joy.y; }
+      if (vx || vy) this.target = null;
+      else if (this.target) { var tdx = this.target.x - m.x, tdy = this.target.y - m.y, td = Math.hypot(tdx, tdy); if (td < 2) this.target = null; else { vx = tdx / td; vy = tdy / td; } }
+      if (vx || vy) {
+        var len = Math.hypot(vx, vy), sp = (this.inPaddy() ? 30 : 58) * dt * Math.min(1, len);
+        m.x = Phaser.Math.Clamp(m.x + vx / len * sp, 8, VW - 8); m.y = Phaser.Math.Clamp(m.y + vy / len * sp, 52, VH - 4);
+        if (vx) m.setFlipX(vx < 0); moving = true;
+      }
+    }
+    var hid = this.hidden();
+    m.setAlpha(hid ? 0.45 : 1);
+    this.shadow.setPosition(m.x, m.y + 0.5); this.ring.setPosition(m.x, m.y + 0.5);
+    this.cam.setPosition(m.x + (m.flipX ? -2.5 : 2.5), m.y - 6).setVisible(this.stun <= 0);
+    // 경계등
+    var lg = this.lightG; lg.clear(); var lit = false;
+    VN_TOWER.forEach(function (T) {
+      var a = T.ph + self.t * T.sp;
+      lg.fillStyle(0xfff0b0, 0.3); lg.slice(T.x, T.y, T.range, a - T.half, a + T.half, false); lg.fillPath();
+      lg.lineStyle(1, 0xfff0b0, 0.5); lg.strokePath();
+      lg.fillStyle(0xfff6d0, 0.22); lg.slice(T.x, T.y, T.range * 0.7, a - T.half * 0.55, a + T.half * 0.55, false); lg.fillPath();
+      var dx = m.x - T.x, dy = m.y - 4 - T.y, dd = Math.hypot(dx, dy);
+      if (dd < T.range && Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - a)) < T.half) lit = true;
+    });
+    if (lit && !hid && this.safe <= 0 && this.stun <= 0) this.alert += dt / 0.5; else this.alert = Math.max(0, this.alert - dt * 0.9);
+    this.bang.setPosition(m.x, m.y - 12).setAlpha(Math.min(1, this.alert * 1.4));
+    if (this.alert >= 1) this.caughtNow();
+    // 포탄 떨어질 곳(붉은 원) — 1.7초 뒤에 떨어진다
+    if (this.t > this.nextShell && Math.hypot(m.x - this.cp.x, m.y - this.cp.y) < 26) this.nextShell = this.t + 1;   // 출발점·찍은 곳 근처는 안전
+    if (this.t > this.nextShell) { this.dropShell(); this.nextShell = this.t + 4.2 + Math.random() * 2.2; }
+    var sg = this.shellG; sg.clear();
+    this.shells = this.shells.filter(function (s) {
+      s.t += dt; var f = s.t / s.fuse;
+      if (f >= 1) { self.boom(s); return false; }
+      sg.fillStyle(0xd03020, 0.12 + 0.25 * f); sg.fillCircle(s.x, s.y, s.r * f);
+      sg.lineStyle(1.5, 0xff5a3a, 0.5 + 0.5 * Math.abs(Math.sin(s.t * 10))); sg.strokeCircle(s.x, s.y, s.r);
+      return true;
+    });
+    // 취재 지점: 원 안에서 멈춰 서면 초점이 맞고 찰칵
+    var g = this.g; g.clear(); var here = -1;
+    VN_SHOTS.forEach(function (s, i) { if (!self.got[i] && Math.hypot(m.x - s.x, m.y - 3 - s.y) < s.r) here = i; });
+    if (here !== this.cur) { this.cur = here; this.focus = 0; }
+    if (here >= 0) {
+      var S0 = VN_SHOTS[here];
+      if (!moving && this.stun <= 0) this.focus = Math.min(1, this.focus + dt / 0.9); else this.focus = Math.max(0, this.focus - dt * 1.5);
+      var col = this.focus >= 1 ? 0x5dff8a : 0xffd34a, Lw = 34, Hh = 24;
+      g.lineStyle(2, col, 1);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { var cx = S0.x + s[0] * Lw, cy = S0.y + s[1] * Hh; g.lineBetween(cx, cy, cx - s[0] * 9, cy); g.lineBetween(cx, cy, cx, cy - s[1] * 7); });
+      g.fillStyle(0x141222, 0.8).fillRect(S0.x - 24, S0.y + Hh + 4, 48, 5); g.fillStyle(col, 1).fillRect(S0.x - 24, S0.y + Hh + 4, 48 * this.focus, 5);
+      if (this.focus >= 1) { this.shoot(here); return; }
+    }
+    if (moving && time - (this.lastStep || 0) > 260) { this.lastStep = time; SFX.step(); }
+    var next = VN_SHOTS.filter(function (s, i) { return !self.got[i]; }).map(function (s) { return s.s; });
+    this.hud.setText(next.length ? '취재 사진 ' + this.k + '/3 · 남은 곳: ' + next.join(', ') : '취재 완료!');
+    this.bar.width = 140 * Math.max(0, 1 - this.t / this.limit);
+    if (this.k >= 3 || this.t >= this.limit) {
+      this.over = true; this.g.clear(); this.shellG.clear(); this.shells = []; this.bang.setAlpha(0); this.ring.setVisible(false);
+      this.marks.forEach(function (mm) { mm.setVisible(false); });
+      S.mini.jungle = { shots: this.k, caught: this.caught, hit: this.hit }; save();
+      endMini(this, this.k >= 3 ? '취재 완료!' : '시간 끝!', '현장 사진 ' + this.k + '장 · 이 전쟁은 1975년 북베트남의 승리로 끝나고 베트남은 통일되었어요', S.mini.jungle);
+    }
+  }
+}
+
 /* ---------------- 미니게임 ④ 1960 아프리카의 해: 취재 경쟁 ---------------- */
 // 독립한 날짜 순서대로 17개국 소식이 들어온다. "타전!" 신호가 뜨면 누구보다 빨리 Space(또는 화면 톡)를 눌러 본부에 알린다.
 // 다른 나라 기자(가상 인물)보다 빨리 보내면 '특종'. 늦어도 독립은 그대로 이루어진다(결과는 바뀌지 않음).
@@ -1572,6 +1846,11 @@ var UI = window.CWUI = {
       '<p>화면에 <b>"타전!"</b>이 뜨는 순간 ' + TT('<b>Space</b>', '<b>화면을 톡</b>') + '! 누구보다 먼저 본부에 알리면 <b>특종</b>이에요. 신호보다 먼저 누르면 부정 출발!</p>' +
       '<p>소식마다 <b>그 나라의 국기, 이름, 실제 독립 날짜</b>가 나와요. 17개국을 모두 지켜보세요.</p>' +
       '<p class="cr">교과서 220쪽은 "1960년에 17개국 독립"까지 다뤄요. 나라 이름·날짜·국기(1960년 무렵 모양)는 더 알아보기 자료예요. 늦게 보내도 독립은 그대로 이루어져요.</p>', '취재 시작 ▶');
+    if (name === 'jungle') return UI.card('img/scenes/vn_heli.jpg', '미니게임 · 1966 베트남', '종군 기자 현장 취재',
+      '<p>냉전이 <b>실제 전쟁(열전)</b>이 된 베트남. 이번에는 <b>종군 기자</b>가 되어 현장에 들어가요. 총은 없어요. 들고 가는 것은 <b>사진기</b>뿐!</p>' +
+      TT('<p><b>← ↑ ↓ →</b>(또는 마우스 클릭)로 움직여', '<p>왼쪽 아래 <b>이동판</b>(또는 가고 싶은 곳을 톡)으로 움직여') + ' <b>노란 ▼</b> 세 곳(<b>마을 · 여러 나라 국기가 걸린 건물 · 헬리콥터 착륙장</b>)에서 <b>멈춰 서면</b> 찰칵! 찍은 사진은 <b>그때의 실제 기록 사진</b>으로 인화돼요.</p>' +
+      '<p><b>경계등 불빛</b>에 오래 비치면 들켜서 뒤로 물러나야 해요. <b>수풀</b> 속에 숨으면 보이지 않아요. <b>붉은 원</b>은 포탄이 떨어질 곳이니 얼른 피하세요. 논에서는 걸음이 느려져요.</p>' +
+      '<p class="cr">게임 그림은 일반적인 모습이에요. 기자는 전쟁의 결과를 바꿀 수 없어요. 이 전쟁은 1975년 북베트남의 승리로 끝나고 베트남은 통일되었어요(교과서 219쪽).</p>', '취재 시작 ▶');
     if (name === 'typing') return UI.card('img/scenes/q8.jpg', '미니게임 · 1955 반둥', '회의록 타자 치기',
       '<p>회의장 안내원이 회의록 정리를 부탁했어요. 1950년대 회의장의 <b>타자기</b>로, 문장 속 <b>노란 낱말</b>을 그대로 쳐서 회의록을 완성해요.</p>' +
       '<p>한 글자 칠 때마다 타자기가 찰칵! 한 줄을 다 치면 "땡" 하고 다음 줄로 넘어가요. 띄어쓰기는 틀려도 괜찮아요. 6줄을 완성하면 성공!</p>', '타자기 앞에 앉기 ▶');
@@ -1579,6 +1858,7 @@ var UI = window.CWUI = {
   },
   startMini: function (name) {
     MUS.play('mini'); $('joy').classList.add('off'); UI.joy.reset();
+    if (name === 'jungle') $('joy').classList.remove('off');   // 베트남 취재는 걸어 다니므로 이동판을 쓴다
     if (name === 'typing') return UI.typing();
     return new Promise(function (done) {
       UI._mini = done; MAP.scene.pause(); MAP.scene.setVisible(false); $('hud').classList.add('hidden');
@@ -1716,15 +1996,15 @@ var UI = window.CWUI = {
     return new Promise(function (done) {
       var w = $('develop');
       $('dvPix').src = pix; $('dvReal').src = T.img; $('dvBox').classList.remove('dev');
-      $('dvN').textContent = '사진 ' + (k + 1) + ' / 3 · ' + T.t;
+      $('dvN').textContent = '사진 ' + (k + 1) + ' / 3 · ' + T.t;   // T.when·T.head가 있으면(베트남) 그 글을 쓴다
       $('dvT').textContent = '인화 중…'; $('dvCap').textContent = ''; $('dvTb').classList.add('hidden'); $('dvCr').textContent = '';
       $('dvLbl').textContent = '내가 찍은 사진'; $('dvGo').disabled = true; $('dvGo').textContent = k < 2 ? '다음 장면 찍기 ▶' : '사진 완성 ▶';
       w.classList.remove('hidden');
       tone(220, 0.4, 'sine', 0.03); tone(330, 0.4, 'sine', 0.02, 0.4);
       setTimeout(function () {
         $('dvBox').classList.add('dev'); SFX.card();
-        $('dvLbl').textContent = '실제 기록 사진 · 1949년 10월 1일';
-        $('dvT').textContent = T.tb ? '교과서 218쪽의 바로 그 장면!' : '그날의 기록 사진';
+        $('dvLbl').textContent = '실제 기록 사진 · ' + (T.when || '1949년 10월 1일');
+        $('dvT').textContent = T.head || (T.tb ? '교과서 218쪽의 바로 그 장면!' : '그날의 기록 사진');
         $('dvCap').textContent = T.cap; $('dvCr').textContent = '사진: ' + T.credit;
         $('dvTb').classList.toggle('hidden', !T.tb);
       }, 1300);
@@ -1966,10 +2246,10 @@ var UI = window.CWUI = {
   summary: function () {
     var done = 0, hints = [], miss = [];
     D.quests.forEach(function (q) { var r = S.res[q.id]; if (!r) { miss.push(NUMS[q.id - 1] + '(못 감)'); return; } if (r.ok) done++; else miss.push(NUMS[q.id - 1] + ' ' + q.city); if (r.hint) hints.push(NUMS[q.id - 1] + ' 힌트' + r.hint); });
-    var a = S.mini.airlift, t = S.mini.telegram, ph = S.mini.photo, af = S.mini.africa, ty = S.mini.typing;
+    var a = S.mini.airlift, t = S.mini.telegram, ph = S.mini.photo, af = S.mini.africa, ty = S.mini.typing, vj = S.mini.jungle;
     return { questScore: NQ + '개 중 ' + done + '개', hints: hints.join(', ') || '없음', incomplete: miss.join(', ') || '없음',
       mini: [a ? '보급품 ' + a.landed + '개' : '보급 안 함', ph ? '사진 ' + ph.shots + '장' : '사진 안 함', t ? '전보 사실 ' + t.good + '개·오류 ' + t.bad + '개' : '전보 안 함',
-             af ? '아프리카 특종 ' + af.rec + '/' + af.total : '아프리카 취재 안 함', ty ? '회의록 ' + ty.done + '/' + ty.total + '줄' : '회의록 안 함'].join(' / '),
+             af ? '아프리카 특종 ' + af.rec + '/' + af.total : '아프리카 취재 안 함', vj ? '베트남 사진 ' + vj.shots + '장' : '베트남 취재 안 함', ty ? '회의록 ' + ty.done + '/' + ty.total + '줄' : '회의록 안 함'].join(' / '),
       playTime: S.startedAt ? Math.round((Date.now() - S.startedAt) / 60000) + '분' : '' };
   },
   // 지도가 물들 때 오른쪽 아래에 무슨 일인지 알려 준다(HTML이라 크롬 번역도 된다)
@@ -2127,7 +2407,7 @@ function boot() {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     render: { powerPreference: 'high-performance', antialias: false },
     input: { activePointers: 2 },
-    scene: [MapScene, Airlift, Telegram, Photo, Africa]
+    scene: [MapScene, Airlift, Telegram, Photo, Africa, Jungle]
   });
   window.CW_GAME = game;
   if (SHOW_FPS) {
