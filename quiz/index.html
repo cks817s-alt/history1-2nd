@@ -1025,17 +1025,26 @@ input[type=text],input[type=number],select{border:2px solid var(--ink);border-ra
     }
 
     /* 새로 고침해도 이어서 */
-    try { S = JSON.parse(ls('quiz-host-state') || 'null'); } catch (e) { S = null; }
-    if (S && S.code) {
-      fbInit().then(function () { return ref('live/' + S.code + '/meta').get(); }).then(function (s) {
+    // 지난 방 확인이 끝나기 전에 '퀴즈 방 열기'를 누르면 확인 결과가 새 방(S)을 지워 버렸음
+    // → 확인하는 동안은 저장된 방을 old 에만 두고 방 열기 단추를 잠깐 막음
+    var old = null; try { old = JSON.parse(ls('quiz-host-state') || 'null'); } catch (e) { old = null; }
+    S = null;
+    if (old && old.code) {
+      var CHK = '지난 퀴즈 방을 확인하는 중…';
+      $('openBtn').disabled = true; msgSet(CHK);
+      var chkDone = function () { $('openBtn').disabled = false; if ($('setupMsg').textContent === CHK) msgSet(''); };
+      fbInit().then(function () { return ref('live/' + old.code + '/meta').get(); }).then(function (s) {
+        chkDone();
+        if (S) return;   // 그사이 새 방을 열었으면 손대지 않음
         var m = s.val();
-        if (!m || m.closed || m.teacher !== FB.uid || now() - (m.createdAt || 0) > 12 * 3600 * 1000) { S = null; save(); return; }
+        if (!m || m.closed || m.teacher !== FB.uid || now() - (m.createdAt || 0) > 12 * 3600 * 1000) { save(); return; }
+        S = old;
         if (!confirm('열려 있던 퀴즈 방(' + S.code + ')이 있어요. 이어서 할까요?\n(취소를 누르면 그 방을 닫아요)')) { closeRoom(false); return; }
         if (S.phase === 'end') { listen(); toEnd(); return; }
         if (S.phase === 'lobby') { enterLobby(); return; }
         listen(); S.phase = 'reveal'; $('hSetup').hidden = true; $('hStage').hidden = false; $('sCode').textContent = '코드 ' + S.code; $('sQn').textContent = (S.i + 1) + ' / ' + S.qs.length; board();
-      }).catch(function () { S = null; save(); });
-    } else { S = null; }
+      }).catch(function () { chkDone(); if (!S) save(); });
+    }
   }
 
   /* ================= 학생 ================= */
